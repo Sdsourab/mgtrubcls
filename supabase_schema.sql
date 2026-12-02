@@ -211,10 +211,21 @@ CREATE INDEX IF NOT EXISTS idx_plans_user_date
 
 -- ── Add program column to routines if missing ─────────────────
 ALTER TABLE public.routines
-    ADD COLUMN IF NOT EXISTS program text DEFAULT 'ALL'
-    CHECK (program IN ('BBA','MBA','ALL'));
+    ADD COLUMN IF NOT EXISTS program text DEFAULT 'ALL';
+
+ALTER TABLE public.routines
+    ADD COLUMN IF NOT EXISTS course_year int;
+
+ALTER TABLE public.routines
+    ADD COLUMN IF NOT EXISTS course_semester int;
+
+ALTER TABLE public.routines
+    ADD COLUMN IF NOT EXISTS effective_from date DEFAULT DATE '2026-11-22';
 
 UPDATE public.routines SET program = 'ALL' WHERE program IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_routines_batch
+    ON public.routines(program, course_year, course_semester);
 
 -- ============================================================
 -- sent_alerts TABLE  (Vercel Cron dedup — prevents double-sending)

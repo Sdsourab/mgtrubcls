@@ -364,7 +364,7 @@ body {
       </div>
     </div>
     <div class="header-right">
-      <span class="eff-badge">📅 15 April 2026 থেকে কার্যকর</span>
+      <span class="eff-badge">📅 22 November 2026 থেকে কার্যকর</span>
       <a href="/admin/" class="back-link">← Admin Panel</a>
     </div>
   </div>
@@ -440,7 +440,7 @@ body {
   <div class="danger-card">
     <div class="danger-title">⚠ Danger Zone</div>
     <div class="danger-desc">
-      নিচের button click করলে <strong>সব routine data মুছে</strong> 15 April 2026 এর
+      নিচের button click করলে <strong>সব routine data মুছে</strong> 22 November 2026 এর
       official seed data দিয়ে নতুন করে fill হবে। এই action undo করা যাবে না।
     </div>
     <button class="btn-danger" onclick="confirmReseed()" id="reseedBtn">
@@ -466,6 +466,7 @@ body {
           <option value="101">Room 101</option>
           <option value="201">Room 201</option>
           <option value="1001">Room 1001</option>
+          <option value="Computer Lab">Computer Lab</option>
         </select>
       </div>
       <div class="modal-field">
@@ -549,7 +550,7 @@ let editingId   = null;  // routine row id being edited (null = new)
 let editingCell = null;  // {day, room, time_start} for new slot
 
 const DAYS  = ['Sunday','Monday','Tuesday','Wednesday','Thursday'];
-const ROOMS = ['101','201','1001'];
+const ROOMS = ['101','201','1001','Computer Lab'];
 const SLOTS = [
   {label:'9:00–10:10',   ts:'09:00', te:'10:10', val:'09:00|10:10'},
   {label:'10:15–11:25',  ts:'10:15', te:'11:25', val:'10:15|11:25'},
@@ -1008,7 +1009,7 @@ async function confirmReseed() {
   const confirmed = confirm(
     '⚠ WARNING\n\n' +
     'এই action সব routine data মুছে\n' +
-    '15 April 2026 এর official seed data দিয়ে\n' +
+    '22 November 2026 এর official seed data দিয়ে\n' +
     'নতুন করে fill করবে।\n\n' +
     'আপনি কি নিশ্চিত?'
   );
