@@ -117,7 +117,9 @@ def job_daily_summary(app):
                     app.logger.warning(f'[Scheduler] No email for user id={user.get("id")} — skipping')
                     continue
 
-                program = user.get('program', 'BBA')
+                program  = user.get('program', 'BBA')
+                year     = user.get('year')
+                semester = user.get('semester')
 
                 # ── Get tomorrow's classes ─────────────────────────────
                 if is_hol:
