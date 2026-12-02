@@ -277,6 +277,10 @@ def parse_routine_excel(file_path: str) -> List[Dict]:
                 p = str(t).strip().split(':')
                 return f"{p[0].zfill(2)}:{p[1].zfill(2)}" if len(p) == 2 else str(t)
 
+            raw_session = row.get('session', '')
+            session = '' if str(raw_session).lower() == 'nan' else str(raw_session).strip()
+            session = session or None
+
             entry = _build_entry(
                 day          = str(row.get('day', '')).strip(),
                 room         = str(row.get('room_no', '')).strip(),
@@ -284,9 +288,7 @@ def parse_routine_excel(file_path: str) -> List[Dict]:
                 time_end     = norm(str(row.get('time_end', ''))),
                 teacher_code = str(row.get('teacher_code', '')).strip().upper(),
                 course_code  = str(row.get('course_code', '')).strip().upper(),
-                raw_session = row.get('session', '')
-                session     = '' if str(raw_session).lower() == 'nan' else str(raw_session).strip()
-                session     = session or None,
+                session      = session,
             )
             if entry['day'] and entry['course_code']:
                 entries.append(entry)
