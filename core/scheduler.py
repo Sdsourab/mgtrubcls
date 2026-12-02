@@ -207,7 +207,9 @@ def job_class_alert_checker(app):
             users = users_resp.data or []
 
             for cls in classes:
-                cls_program = cls.get('program', 'ALL')
+                cls_program = cls.get('program', 'BBA')
+                cls_year = cls.get('course_year')
+                cls_semester = cls.get('course_semester')
 
                 for user in users:
                     email = (user.get('email') or '').strip()
@@ -215,9 +217,14 @@ def job_class_alert_checker(app):
                         continue
 
                     user_program = user.get('program', 'BBA')
+                    user_year = user.get('year')
+                    user_semester = user.get('semester')
 
-                    # Match by program (ALL = universal class, matches everyone)
-                    if cls_program != 'ALL' and cls_program != user_program:
+                    if cls_program != user_program:
+                        continue
+                    if cls_year is not None and user_year is not None and int(cls_year) != int(user_year):
+                        continue
+                    if cls_semester is not None and user_semester is not None and int(cls_semester) != int(user_semester):
                         continue
 
                     send_class_alert(
