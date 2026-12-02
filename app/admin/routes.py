@@ -296,15 +296,15 @@ def seed_database():
 
 @admin_bp.route('/api/upload-routine', methods=['POST'])
 def upload_routine():
+    """Parse and validate first; replace the routine only after success."""
     ok, err = _require_token()
     if not ok:
         return err
     if 'file' not in request.files:
         return jsonify({'error': 'No file provided'}), 400
 
-    file     = request.files['file']
+    file = request.files['file']
     filename = (file.filename or '').lower()
-
     if filename.endswith('.docx'):
         suffix, parser = '.docx', parse_routine_word
     elif filename.endswith(('.xlsx', '.xls')):
@@ -312,30 +312,44 @@ def upload_routine():
     else:
         return jsonify({'error': 'Only .docx or .xlsx/.xls accepted'}), 400
 
-    sb       = get_supabase_admin()
+    sb = get_supabase_admin()
     tmp_path = None
+    old_rows = []
     try:
         with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
             file.save(tmp.name)
             tmp_path = tmp.name
+
         entries = parser(tmp_path)
         if not entries:
-            return jsonify({'error': 'No entries found. Use official RUB format.'}), 400
-        try:
-            sb.table('mappings').upsert(get_seed_mappings(), on_conflict='code').execute()
-        except Exception:
-            pass
-        sb.table('routines').delete() \
-          .neq('id', '00000000-0000-0000-0000-000000000000').execute()
+            return jsonify({'error': 'No valid routine entries found.'}), 400
+
+        old_rows = sb.table('routines').select('*').execute().data or []
+        sb.table('mappings').upsert(get_seed_mappings(), on_conflict='code').execute()
+        sb.table('routines').delete().neq(
+            'id', '00000000-0000-0000-0000-000000000000'
+        ).execute()
+
         for i in range(0, len(entries), 20):
             sb.table('routines').insert(entries[i:i+20]).execute()
+
         return jsonify({
-            'success':  True,
+            'success': True,
             'inserted': len(entries),
-            'format':   'word' if suffix == '.docx' else 'excel',
-            'message':  f'Uploaded {len(entries)} routine entries.',
+            'format': 'word' if suffix == '.docx' else 'excel',
+            'effective_from': '2026-11-22',
+            'message': f'Uploaded {len(entries)} validated routine entries.',
         })
     except Exception as e:
+        try:
+            if old_rows:
+                sb.table('routines').delete().neq(
+                    'id', '00000000-0000-0000-0000-000000000000'
+                ).execute()
+                for i in range(0, len(old_rows), 20):
+                    sb.table('routines').insert(old_rows[i:i+20]).execute()
+        except Exception:
+            pass
         return jsonify({'success': False, 'error': str(e)}), 500
     finally:
         if tmp_path:
@@ -430,7 +444,7 @@ def get_routine_matrix():
             'success': True,
             'slots':   ['09:00', '10:15', '11:30', '13:35', '14:50'],
             'days':    ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'],
-            'rooms':   ['101', '201', '1001'],
+            'rooms':   ['101', '201', '1001', 'Computer Lab'],
             'count':   len(rows),
             'data':    rows,
         })
@@ -466,13 +480,13 @@ def upsert_routine_slot():
     time_end     = data.get('time_end', '').strip()
     course_code  = data.get('course_code', '').strip().upper()
     teacher_code = data.get('teacher_code', '').strip().upper()
-    session      = data.get('session', '2025-26').strip()
+    session      = data.get('session', '').strip()
 
     if not all([day, room_no, time_start, time_end, course_code, teacher_code]):
         return jsonify({'error': 'day, room_no, time_start, time_end, course_code, teacher_code are required'}), 400
 
     # Auto-detect meta from COURSE_META
-    meta     = COURSE_META.get(course_code, ('BBA', 1, 1))
+    meta     = COURSE_META.get(course_code, ('ALL', 0, 0))
     program  = data.get('program') or meta[0]
     c_year   = data.get('course_year')
     c_sem    = data.get('course_semester')
@@ -505,7 +519,8 @@ def upsert_routine_slot():
         'program':         program,
         'course_year':     course_year,
         'course_semester': course_semester,
-        'session':         session,
+        'session':         session or '2025-26',
+        'effective_from':  data.get('effective_from', '2026-11-22'),
     }
 
     sb = get_supabase_admin()
@@ -548,47 +563,50 @@ def delete_routine_slot(routine_id):
 
 @admin_bp.route('/api/routine-reseed', methods=['POST'])
 def routine_reseed():
-    """
-    Body must contain {"confirm": true}.
-    Deletes ALL routines, reinserts seed data.
-    Also upserts all mappings.
-    """
+    """Replace the database with the validated 22 Nov 2026 canonical seed."""
     ok, err = _require_token()
     if not ok:
         return err
 
     data = request.get_json() or {}
-    if not data.get('confirm'):
-        return jsonify({'error': 'Body must contain {"confirm": true}'}), 400
+    if data.get('confirm') is not True:
+        return jsonify({'error': 'Confirmation required: {"confirm": true}'}), 400
 
     sb = get_supabase_admin()
+    old_rows = []
     try:
-        # 1. Upsert mappings first (FK parent)
         mappings = get_seed_mappings()
-        sb.table('mappings').upsert(mappings, on_conflict='code').execute()
-
-        # 2. Delete all existing routines
-        sb.table('routines').delete() \
-          .neq('id', '00000000-0000-0000-0000-000000000000').execute()
-
-        # 3. Insert fresh seed routines
         routines = get_seed_routines()
+        if len(routines) != 55:
+            return jsonify({'error': f'Expected 55 canonical routine entries; got {len(routines)}.'}), 500
+
+        old_rows = sb.table('routines').select('*').execute().data or []
+        sb.table('mappings').upsert(mappings, on_conflict='code').execute()
+        sb.table('routines').delete().neq(
+            'id', '00000000-0000-0000-0000-000000000000'
+        ).execute()
         for i in range(0, len(routines), 20):
             sb.table('routines').insert(routines[i:i+20]).execute()
 
         return jsonify({
-            'success':            True,
-            'inserted_routines':  len(routines),
-            'inserted_mappings':  len(mappings),
-            'message':            f'Reseeded {len(routines)} routine entries and {len(mappings)} mappings.',
+            'success': True,
+            'inserted_routines': len(routines),
+            'inserted_mappings': len(mappings),
+            'effective_from': '2026-11-22',
+            'message': f'Reseeded {len(routines)} routine entries for 22 November 2026.',
         })
     except Exception as e:
+        try:
+            if old_rows:
+                sb.table('routines').delete().neq(
+                    'id', '00000000-0000-0000-0000-000000000000'
+                ).execute()
+                for i in range(0, len(old_rows), 20):
+                    sb.table('routines').insert(old_rows[i:i+20]).execute()
+        except Exception:
+            pass
         return jsonify({'success': False, 'error': str(e)}), 500
 
-
-# ─────────────────────────────────────────────────────────────
-# NEW: Teachers endpoint (no token for GET)
-# ─────────────────────────────────────────────────────────────
 
 @admin_bp.route('/api/teachers', methods=['GET'])
 def get_teachers():
