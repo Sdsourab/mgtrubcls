@@ -492,7 +492,7 @@ def upsert_routine_slot():
         return jsonify({'error': 'day, room_no, time_start, time_end, course_code, teacher_code are required'}), 400
 
     # Auto-detect meta from COURSE_META
-    meta     = COURSE_META.get(course_code, ('ALL', 0, 0))
+    meta     = COURSE_META.get(course_code, ('ALL', 0, 0, ''))
     program  = data.get('program') or meta[0]
     c_year   = data.get('course_year')
     c_sem    = data.get('course_semester')
@@ -525,7 +525,7 @@ def upsert_routine_slot():
         'program':         program,
         'course_year':     course_year,
         'course_semester': course_semester,
-        'session':         session or '2025-26',
+        'session':         session or meta[3],
         'effective_from':  data.get('effective_from', '2026-11-22'),
     }
 
