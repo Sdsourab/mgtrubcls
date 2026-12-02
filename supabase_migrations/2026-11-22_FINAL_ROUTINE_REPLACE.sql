@@ -33,7 +33,6 @@ INSERT INTO public.mappings (code, full_name, type) VALUES
 ('MGT-1104','Principles of Marketing','course'),
 ('MGT-1105','History of Liberation War and Emergence of Bangladesh','course'),
 ('MGT-2101','Organization Behavior','course'),
-('MGT-2102','MGT-2102','course'),
 ('GED-2102','Statistics-I','course'),
 ('GED-2103','Commercial Law','course'),
 ('GED-2104','Macroeconomics','course'),
@@ -58,8 +57,6 @@ INSERT INTO public.mappings (code, full_name, type) VALUES
 ('HRM-5203','Career Planning and Development','course'),
 ('HRM-5204','Performance Management','course'),
 ('HRM-5205','Contemporary Issues in HRM','course'),
-('GED-1202','GED-1202','course'),
-('HRM-5102','HRM-5102','course');
 
 INSERT INTO public.routines
 (day, room_no, time_slot, time_start, time_end, course_code, teacher_code,
