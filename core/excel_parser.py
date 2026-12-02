@@ -24,26 +24,26 @@ ROUTINE_UPDATED_DATE = "22 November 2026"
 # ── Course → (program, year, semester) ───────────────────────
 COURSE_META: Dict[str, tuple] = {
     # Exact batch mapping for the 22 November 2026 final routine.
-    'MGT-1101': ('BBA', 1, 2), 'MGT-1102': ('BBA', 1, 2),
-    'MGT-1103': ('BBA', 1, 2), 'MGT-1104': ('BBA', 1, 2), 'MGT-1105': ('BBA', 1, 2),
-    'GED-1202': ('BBA', 1, 2),
+    'MGT-1101': ('BBA', 1, 2, '2025-26'), 'MGT-1102': ('BBA', 1, 2, '2025-26'),
+    'MGT-1103': ('BBA', 1, 2, '2025-26'), 'MGT-1104': ('BBA', 1, 2, '2025-26'), 'MGT-1105': ('BBA', 1, 2, '2025-26'),
+    'GED-1202': ('BBA', 1, 2, '2025-26'),
 
-    'MGT-2101': ('BBA', 2, 1), 'MGT-2102': ('BBA', 2, 1),
-    'GED-2102': ('BBA', 2, 1), 'GED-2103': ('BBA', 2, 1),
-    'GED-2104': ('BBA', 2, 1), 'MGT-2105': ('BBA', 2, 1),
+    'MGT-2101': ('BBA', 2, 1, '2024-25'), 'MGT-2102': ('BBA', 2, 1, '2024-25'),
+    'GED-2102': ('BBA', 2, 1, '2024-25'), 'GED-2103': ('BBA', 2, 1, '2024-25'),
+    'GED-2104': ('BBA', 2, 1, '2024-25'), 'MGT-2105': ('BBA', 2, 1, '2024-25'),
 
-    'MGT-3101': ('BBA', 3, 1), 'MGT-3102': ('BBA', 3, 1),
-    'MGT-3103': ('BBA', 3, 1), 'MGT-3104': ('BBA', 3, 1), 'MGT-3105': ('BBA', 3, 1),
+    'MGT-3101': ('BBA', 3, 1, '2023-24'), 'MGT-3102': ('BBA', 3, 1, '2023-24'),
+    'MGT-3103': ('BBA', 3, 1, '2023-24'), 'MGT-3104': ('BBA', 3, 1, '2023-24'), 'MGT-3105': ('BBA', 3, 1, '2023-24'),
 
-    'MGT-4101': ('BBA', 4, 1), 'MGT-4102': ('BBA', 4, 1),
-    'MGT-4103': ('BBA', 4, 1), 'MGT-4104': ('BBA', 4, 1), 'MGT-4105': ('BBA', 4, 1),
+    'MGT-4101': ('BBA', 4, 1, '2022-23'), 'MGT-4102': ('BBA', 4, 1, '2022-23'),
+    'MGT-4103': ('BBA', 4, 1, '2022-23'), 'MGT-4104': ('BBA', 4, 1, '2022-23'), 'MGT-4105': ('BBA', 4, 1, '2022-23'),
 
-    'MGT-4201': ('BBA', 4, 2), 'MGT-4202': ('BBA', 4, 2),
-    'MGT-4203': ('BBA', 4, 2), 'MGT-4204': ('BBA', 4, 2), 'MGT-4205': ('BBA', 4, 2),
+    'MGT-4201': ('BBA', 4, 2, '2021-22'), 'MGT-4202': ('BBA', 4, 2, '2021-22'),
+    'MGT-4203': ('BBA', 4, 2, '2021-22'), 'MGT-4204': ('BBA', 4, 2, '2021-22'), 'MGT-4205': ('BBA', 4, 2, '2021-22'),
 
-    'HRM-5102': ('MBA', 1, 1),
-    'HRM-5201': ('MBA', 2, 2), 'HRM-5202': ('MBA', 2, 2),
-    'HRM-5203': ('MBA', 2, 2), 'HRM-5204': ('MBA', 2, 2), 'HRM-5205': ('MBA', 2, 2),
+    'HRM-5102': ('MBA', 1, 1, ''),  # Code is present in the routine; its name/session is not listed in the image.
+    'HRM-5201': ('MBA', 2, 2, '2024-25'), 'HRM-5202': ('MBA', 2, 2, '2024-25'),
+    'HRM-5203': ('MBA', 2, 2, '2024-25'), 'HRM-5204': ('MBA', 2, 2, '2024-25'), 'HRM-5205': ('MBA', 2, 2, '2024-25'),
 }
 
 # ── Valid days ─────────────────────────────────────────────────
@@ -123,7 +123,7 @@ def _parse_cell(text: str):
 def _build_entry(day: str, room: str, time_start: str, time_end: str,
                  teacher_code: str, course_code: str,
                  session: str = '2025-26') -> Dict:
-    meta = COURSE_META.get(course_code.upper(), ('ALL', 0, 0))
+    meta = COURSE_META.get(course_code.upper(), ('ALL', 0, 0, ''))
     time_slot = _SLOT_DISPLAY.get((time_start, time_end),
                                    f"{time_start}-{time_end}")
     return {
@@ -137,7 +137,7 @@ def _build_entry(day: str, room: str, time_start: str, time_end: str,
         'program':         meta[0],
         'course_year':     meta[1],
         'course_semester': meta[2],
-        'session':         session,
+        'session':         meta[3] or session,
         'effective_from':  '2026-11-22',
     }
 
