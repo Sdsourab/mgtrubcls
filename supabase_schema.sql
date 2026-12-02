@@ -109,7 +109,7 @@ create table if not exists public.routines (
     time_end     text not null,
     course_code  text,
     teacher_code text,
-    session      text default '2025-26',
+    session      text,
     created_at   timestamptz default now()
 );
 
@@ -209,7 +209,9 @@ CREATE POLICY "Users manage own plans"
 CREATE INDEX IF NOT EXISTS idx_plans_user_date
     ON public.plans(user_id, date);
 
--- ── Add program column to routines if missing ─────────────────
+-- ── Final routine metadata columns ───────────────────────────
+-- The actual 22 Nov 2026 data is loaded by:
+-- supabase_migrations/2026-11-22_FINAL_ROUTINE_REPLACE.sql
 ALTER TABLE public.routines
     ADD COLUMN IF NOT EXISTS program text DEFAULT 'ALL';
 
@@ -221,8 +223,6 @@ ALTER TABLE public.routines
 
 ALTER TABLE public.routines
     ADD COLUMN IF NOT EXISTS effective_from date;
-
-UPDATE public.routines SET program = 'ALL' WHERE program IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_routines_batch
     ON public.routines(program, course_year, course_semester);
