@@ -335,7 +335,6 @@ def get_seed_mappings() -> List[Dict]:
 
         # BBA 2nd Year 1st Semester — Session 2024-25
         ("MGT-2101", "Organization Behavior", "course"),
-        ("MGT-2102", "MGT-2102", "course"),
         ("GED-2102", "Statistics-I", "course"),
         ("GED-2103", "Commercial Law", "course"),
         ("GED-2104", "Macroeconomics", "course"),
@@ -370,7 +369,5 @@ def get_seed_mappings() -> List[Dict]:
         ("HRM-5205", "Contemporary Issues in HRM", "course"),
 
         # Present in the final routine but not named in the course list.
-        ("GED-1202", "GED-1202", "course"),
-        ("HRM-5102", "HRM-5102", "course"),
     ]
     return [{"code": code, "full_name": name, "type": kind} for code, name, kind in data]
