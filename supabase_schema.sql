@@ -220,7 +220,7 @@ ALTER TABLE public.routines
     ADD COLUMN IF NOT EXISTS course_semester int;
 
 ALTER TABLE public.routines
-    ADD COLUMN IF NOT EXISTS effective_from date DEFAULT DATE '2026-11-22';
+    ADD COLUMN IF NOT EXISTS effective_from date;
 
 UPDATE public.routines SET program = 'ALL' WHERE program IS NULL;
 
