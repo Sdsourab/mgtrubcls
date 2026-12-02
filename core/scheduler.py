@@ -7,10 +7,9 @@ Job 2 : Class alert 30 minutes after each class starts (checks every 5 min)
 Both jobs run in persistent background threads inside the Flask process.
 They work even when the user's browser is closed.
 
-FIX: Removed broken .eq('course_year') and .eq('course_semester') filters
-     — those columns do not exist in the routines table and caused the
-     query to return empty results (showing "No classes" for everyone).
-     Now filters by day + program only, which is correct.
+FIX: Daily emails and class alerts use each user's exact
+     program + year + semester batch. The current routines table contains
+     these canonical batch columns, so there is no cross-batch fallback.
 """
 from flask_apscheduler import APScheduler
 from datetime import datetime, date, timedelta
