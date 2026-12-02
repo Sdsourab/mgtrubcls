@@ -375,8 +375,8 @@ body {
     <button class="sem-btn all-btn active" onclick="selectSem(null)" id="tab-all">
       All Semesters
     </button>
-    <button class="sem-btn" onclick="selectSem('BBA',1,2)" id="tab-bba-1-2">
-      BBA 1Y · Sem 2
+    <button class="sem-btn" onclick="selectSem('BBA',1,1)" id="tab-bba-1-1">
+      BBA 1Y · Sem 1
     </button>
     <button class="sem-btn" onclick="selectSem('BBA',2,1)" id="tab-bba-2-1">
       BBA 2Y · Sem 1
@@ -384,8 +384,11 @@ body {
     <button class="sem-btn" onclick="selectSem('BBA',3,1)" id="tab-bba-3-1">
       BBA 3Y · Sem 1
     </button>
-    <button class="sem-btn" onclick="selectSem('BBA',3,2)" id="tab-bba-3-2">
-      BBA 3Y · Sem 2
+    <button class="sem-btn" onclick="selectSem('BBA',4,1)" id="tab-bba-4-1">
+      BBA 4Y · Sem 1
+    </button>
+    <button class="sem-btn" onclick="selectSem('BBA',4,2)" id="tab-bba-4-2">
+      BBA 4Y · Sem 2
     </button>
     <button class="sem-btn" onclick="selectSem('MBA',1,1)" id="tab-mba-1-1">
       MBA · Sem 1
@@ -606,6 +609,47 @@ async function loadAll() {
       'HRM-5104':('MBA',1,1),'HRM-5105':('MBA',1,1),
       'HRM-5201':('MBA',2,1),'HRM-5202':('MBA',2,1),'HRM-5203':('MBA',2,1),
       'HRM-5204':('MBA',2,1),'HRM-5205':('MBA',2,1),
+    };
+    const META = {
+      'MGT-1101': ['BBA',1,1],
+      'MGT-1102': ['BBA',1,1],
+      'MGT-1103': ['BBA',1,1],
+      'MGT-1104': ['BBA',1,1],
+      'MGT-1105': ['BBA',1,1],
+      'GED-1202': ['BBA',1,1],
+
+      'MGT-2101': ['BBA',2,1],
+      'MGT-2102': ['BBA',2,1],
+      'GED-2102': ['BBA',2,1],
+      'GED-2103': ['BBA',2,1],
+      'GED-2104': ['BBA',2,1],
+      'MGT-2105': ['BBA',2,1],
+
+      'MGT-3101': ['BBA',3,1],
+      'MGT-3102': ['BBA',3,1],
+      'MGT-3103': ['BBA',3,1],
+      'MGT-3104': ['BBA',3,1],
+      'MGT-3105': ['BBA',3,1],
+
+      'MGT-4101': ['BBA',4,1],
+      'MGT-4102': ['BBA',4,1],
+      'MGT-4103': ['BBA',4,1],
+      'MGT-4104': ['BBA',4,1],
+      'MGT-4105': ['BBA',4,1],
+
+      'MGT-4201': ['BBA',4,2],
+      'MGT-4202': ['BBA',4,2],
+      'MGT-4203': ['BBA',4,2],
+      'MGT-4204': ['BBA',4,2],
+      'MGT-4205': ['BBA',4,2],
+
+      'HRM-5102': ['MBA',1,1],
+
+      'HRM-5201': ['MBA',2,2],
+      'HRM-5202': ['MBA',2,2],
+      'HRM-5203': ['MBA',2,2],
+      'HRM-5204': ['MBA',2,2],
+      'HRM-5205': ['MBA',2,2],
     };
     courseMeta = META;
 
