@@ -157,10 +157,18 @@ def create_app(config_name: str = None):
                 classes = []
                 if not is_hol:
                     try:
-                        rows = sb.table('routines').select('*') \
+                        q = sb.table('routines').select('*') \
                             .eq('day', day_name) \
-                            .eq('program', user.get('program', 'BBA')) \
-                            .order('time_start').execute()
+                            .eq('program', user.get('program', 'BBA'))\r
+
+                        user_year = user.get('year')\r
+                        user_semester = user.get('semester')\r
+                        if user_year is not None:\r
+                            q = q.eq('course_year', int(user_year))\r
+                        if user_semester is not None:\r
+                            q = q.eq('course_semester', int(user_semester))\r
+
+                        rows = q.order('time_start').execute()
                         classes = rows.data or []
                     except Exception as e:
                         app.logger.error(f'[Cron] routines query error: {e}')
