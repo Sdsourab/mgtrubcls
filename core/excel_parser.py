@@ -4,7 +4,7 @@ core/excel_parser.py
 Routine seed data + file parsers.
 
 Supports:
-  • get_seed_routines()   — hardcoded data (15 April 2026 routine)
+  • get_seed_routines()   — hardcoded data (22 November 2026 final routine)
   • get_seed_mappings()   — teachers + course name mappings
   • parse_routine_excel() — parse .xlsx files (flat table format)
   • parse_routine_word()  — parse .docx files in official RUB format:
