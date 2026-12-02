@@ -315,7 +315,6 @@ def get_seed_mappings() -> List[Dict]:
         ("HRM-5101","Human Resource Planning and Policy","course"),("HRM-5102","Training and Development","course"),("HRM-5103","Compensation Management","course"),("HRM-5104","Conflict Management","course"),("HRM-5105","Strategic Human Resource Management","course"),
         ("HRM-5201","International Human Resource Management","course"),("HRM-5202","Human Resource Information System","course"),("HRM-5203","Career Planning and Development","course"),("HRM-5204","Performance Management","course"),("HRM-5205","Contemporary Issues in HRM","course"),
         ("MGT-1201","Business Communication","course"),
-        ("GED-1202","Computer in Business","course"),
         ("MGT-1203","Principles of Finance","course"),
         ("GED-1204","Microeconomics","course"),
         ("GED-1205","Communicative English","course"),
