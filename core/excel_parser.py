@@ -23,17 +23,27 @@ ROUTINE_UPDATED_DATE = "22 November 2026"
 
 # ── Course → (program, year, semester) ───────────────────────
 COURSE_META: Dict[str, tuple] = {
-    'MGT-1101': ('BBA',1,2), 'MGT-1102': ('BBA',1,2), 'MGT-1103': ('BBA',1,2), 'MGT-1104': ('BBA',1,2), 'MGT-1105': ('BBA',1,2),
-    'MGT-2101': ('BBA',2,1), 'MGT-2102': ('BBA',2,1), 'GED-2102': ('BBA',2,1), 'GED-2103': ('BBA',2,1), 'GED-2104': ('BBA',2,1), 'MGT-2105': ('BBA',2,1),
-    'MGT-3101': ('BBA',3,1), 'MGT-3102': ('BBA',3,1), 'MGT-3103': ('BBA',3,1), 'MGT-3104': ('BBA',3,1), 'MGT-3105': ('BBA',3,1),
-    'MGT-4101': ('BBA',4,1), 'MGT-4102': ('BBA',4,1), 'MGT-4103': ('BBA',4,1), 'MGT-4104': ('BBA',4,1), 'MGT-4105': ('BBA',4,1),
-    'MGT-4201': ('BBA',4,2), 'MGT-4202': ('BBA',4,2), 'MGT-4203': ('BBA',4,2), 'MGT-4204': ('BBA',4,2), 'MGT-4205': ('BBA',4,2),
-    'HRM-5102': ('MBA',1,1), 'HRM-5201': ('MBA',2,2), 'HRM-5205': ('MBA',2,2),
-    # Legacy course metadata retained for older resources/admin edits.
-    'MGT-1201': ('BBA',1,2), 'MGT-1203': ('BBA',1,2),
-    'GED-1204': ('BBA',1,2), 'GED-1205': ('BBA',1,2),
-    'MGT-3201': ('BBA',3,2), 'MGT-3202': ('BBA',3,2), 'MGT-3203': ('BBA',3,2),
-    'MGT-3204': ('BBA',3,2), 'MGT-3205': ('BBA',3,2), 'GED-3203': ('BBA',3,2),
+    # Exact batch mapping for the 22 November 2026 final routine.
+    'MGT-1101': ('BBA', 1, 2), 'MGT-1102': ('BBA', 1, 2),
+    'MGT-1103': ('BBA', 1, 2), 'MGT-1104': ('BBA', 1, 2), 'MGT-1105': ('BBA', 1, 2),
+    'GED-1202': ('BBA', 1, 2),
+
+    'MGT-2101': ('BBA', 2, 1), 'MGT-2102': ('BBA', 2, 1),
+    'GED-2102': ('BBA', 2, 1), 'GED-2103': ('BBA', 2, 1),
+    'GED-2104': ('BBA', 2, 1), 'MGT-2105': ('BBA', 2, 1),
+
+    'MGT-3101': ('BBA', 3, 1), 'MGT-3102': ('BBA', 3, 1),
+    'MGT-3103': ('BBA', 3, 1), 'MGT-3104': ('BBA', 3, 1), 'MGT-3105': ('BBA', 3, 1),
+
+    'MGT-4101': ('BBA', 4, 1), 'MGT-4102': ('BBA', 4, 1),
+    'MGT-4103': ('BBA', 4, 1), 'MGT-4104': ('BBA', 4, 1), 'MGT-4105': ('BBA', 4, 1),
+
+    'MGT-4201': ('BBA', 4, 2), 'MGT-4202': ('BBA', 4, 2),
+    'MGT-4203': ('BBA', 4, 2), 'MGT-4204': ('BBA', 4, 2), 'MGT-4205': ('BBA', 4, 2),
+
+    'HRM-5102': ('MBA', 1, 1),
+    'HRM-5201': ('MBA', 2, 2), 'HRM-5202': ('MBA', 2, 2),
+    'HRM-5203': ('MBA', 2, 2), 'HRM-5204': ('MBA', 2, 2), 'HRM-5205': ('MBA', 2, 2),
 }
 
 # ── Valid days ─────────────────────────────────────────────────
@@ -305,25 +315,63 @@ def get_seed_routines() -> List[Dict]:
     return [_build_entry(*row) for row in data]
 
 def get_seed_mappings() -> List[Dict]:
+    """Only mappings supported by the 22 November 2026 final routine image."""
     data = [
-        ("HR","Habibur Rahaman","teacher"),("MK","Malina Khatun","teacher"),("PKP","Proshanta Kumar Podder","teacher"),("TI","Md. Tarequl Islam","teacher"),("AH","Alamgir Hossain","teacher"),("KHR","Md. Kazi Hafizur Rahman","teacher"),("THT","Tamima Hasan Taishi","teacher"),
-        ("MGT-1101","Principles of Management","course"),("MGT-1102","Introduction to Business","course"),("MGT-1103","Principles and Practices of Accounting","course"),("MGT-1104","Principles of Marketing","course"),("MGT-1105","History of Liberation War and Emergence of Bangladesh","course"),
-        ("MGT-2101","Organization Behavior","course"),("GED-2102","Statistics-I","course"),("GED-2103","Commercial Law","course"),("GED-2104","Macroeconomics","course"),("MGT-2105","Financial Management","course"),
-        ("MGT-3101","Bank Management","course"),("MGT-3102","Industrial Law","course"),("MGT-3103","Insurance and Risk Management","course"),("MGT-3104","Taxation and Auditing","course"),("MGT-3105","Innovation and Change Management","course"),
-        ("MGT-4101","International Business","course"),("MGT-4102","E-Business","course"),("MGT-4103","Cost and Management Accounting","course"),("MGT-4104","Supply Chain Management","course"),("MGT-4105","Operations Management","course"),
-        ("MGT-4201","Management Thoughts","course"),("MGT-4202","Strategic Management","course"),("MGT-4203","Total Quality Management","course"),("MGT-4204","Project Management","course"),("MGT-4205","Research Methodology","course"),
-        ("HRM-5101","Human Resource Planning and Policy","course"),("HRM-5102","Training and Development","course"),("HRM-5103","Compensation Management","course"),("HRM-5104","Conflict Management","course"),("HRM-5105","Strategic Human Resource Management","course"),
-        ("HRM-5201","International Human Resource Management","course"),("HRM-5202","Human Resource Information System","course"),("HRM-5203","Career Planning and Development","course"),("HRM-5204","Performance Management","course"),("HRM-5205","Contemporary Issues in HRM","course"),
-        ("MGT-1201","Business Communication","course"),
-        ("MGT-1203","Principles of Finance","course"),
-        ("GED-1204","Microeconomics","course"),
-        ("GED-1205","Communicative English","course"),
-        ("GED-1250","Communicative English II","course"),
-        ("MGT-3201","Industrial Relations","course"),
-        ("MGT-3202","Management Information System","course"),
-        ("MGT-3203","Business Ethics and CSR","course"),
-        ("MGT-3204","Management Science","course"),
-        ("MGT-3205","Entrepreneurship and SME Management","course"),
-        ("GED-3203","Business Ethics and CSR","course"),
+        # Teachers — exact names shown under the routine.
+        ("HR", "Habibur Rahaman", "teacher"),
+        ("MK", "Malina Khatun", "teacher"),
+        ("PKP", "Proshanta Kumar Podder", "teacher"),
+        ("TI", "Md. Tarequl Islam", "teacher"),
+        ("AH", "Alamgir Hossain", "teacher"),
+        ("KHR", "Md. Kazi Hafizur Rahman", "teacher"),
+        ("THT", "Tamima Hasan Taishi", "teacher"),
+
+        # BBA 1st Year 2nd Semester — Session 2025-26
+        ("MGT-1101", "Principles of Management", "course"),
+        ("MGT-1102", "Introduction to Business", "course"),
+        ("MGT-1103", "Principles and Practices of Accounting", "course"),
+        ("MGT-1104", "Principles of Marketing", "course"),
+        ("MGT-1105", "History of Liberation War and Emergence of Bangladesh", "course"),
+
+        # BBA 2nd Year 1st Semester — Session 2024-25
+        ("MGT-2101", "Organization Behavior", "course"),
+        ("MGT-2102", "MGT-2102", "course"),
+        ("GED-2102", "Statistics-I", "course"),
+        ("GED-2103", "Commercial Law", "course"),
+        ("GED-2104", "Macroeconomics", "course"),
+        ("MGT-2105", "Financial Management", "course"),
+
+        # BBA 3rd Year 1st Semester — Session 2023-24
+        ("MGT-3101", "Bank Management", "course"),
+        ("MGT-3102", "Industrial Law", "course"),
+        ("MGT-3103", "Insurance and Risk Management", "course"),
+        ("MGT-3104", "Taxation and Auditing", "course"),
+        ("MGT-3105", "Innovation and Change Management", "course"),
+
+        # BBA 4th Year 1st Semester — Session 2022-23
+        ("MGT-4101", "International Business", "course"),
+        ("MGT-4102", "E-Business", "course"),
+        ("MGT-4103", "Cost and Management Accounting", "course"),
+        ("MGT-4104", "Supply Chain Management", "course"),
+        ("MGT-4105", "Operations Management", "course"),
+
+        # BBA 4th Year 2nd Semester — Session 2021-22
+        ("MGT-4201", "Management Thoughts", "course"),
+        ("MGT-4202", "Strategic Management", "course"),
+        ("MGT-4203", "Total Quality Management", "course"),
+        ("MGT-4204", "Project Management", "course"),
+        ("MGT-4205", "Research Methodology", "course"),
+
+        # MBA 2nd Year 2nd Semester — Session 2024-25
+        ("HRM-5201", "International Human Resource Management", "course"),
+        ("HRM-5202", "Human Resource Information System", "course"),
+        ("HRM-5203", "Career Planning and Development", "course"),
+        ("HRM-5204", "Performance Management", "course"),
+        ("HRM-5205", "Contemporary Issues in HRM", "course"),
+
+        # Present in the final routine but not named in the course list.
+        ("GED-1202", "GED-1202", "course"),
+        ("HRM-5102", "HRM-5102", "course"),
     ]
+    return [{"code": code, "full_name": name, "type": kind} for code, name, kind in data]
     return [{"code": code, "full_name": name, "type": kind} for code, name, kind in data]
