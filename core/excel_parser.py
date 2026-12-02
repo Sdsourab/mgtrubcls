@@ -29,6 +29,11 @@ COURSE_META: Dict[str, tuple] = {
     'MGT-4101': ('BBA',4,1), 'MGT-4102': ('BBA',4,1), 'MGT-4103': ('BBA',4,1), 'MGT-4104': ('BBA',4,1), 'MGT-4105': ('BBA',4,1),
     'MGT-4201': ('BBA',4,2), 'MGT-4202': ('BBA',4,2), 'MGT-4203': ('BBA',4,2), 'MGT-4204': ('BBA',4,2), 'MGT-4205': ('BBA',4,2),
     'HRM-5102': ('MBA',1,1), 'HRM-5201': ('MBA',2,2), 'HRM-5205': ('MBA',2,2),
+    # Legacy course metadata retained for older resources/admin edits.
+    'MGT-1201': ('BBA',1,2), 'MGT-1203': ('BBA',1,2),
+    'GED-1204': ('BBA',1,2), 'GED-1205': ('BBA',1,2),
+    'MGT-3201': ('BBA',3,2), 'MGT-3202': ('BBA',3,2), 'MGT-3203': ('BBA',3,2),
+    'MGT-3204': ('BBA',3,2), 'MGT-3205': ('BBA',3,2), 'GED-3203': ('BBA',3,2),
 }
 
 # ── Valid days ─────────────────────────────────────────────────
@@ -309,5 +314,17 @@ def get_seed_mappings() -> List[Dict]:
         ("MGT-4201","Management Thoughts","course"),("MGT-4202","Strategic Management","course"),("MGT-4203","Total Quality Management","course"),("MGT-4204","Project Management","course"),("MGT-4205","Research Methodology","course"),
         ("HRM-5101","Human Resource Planning and Policy","course"),("HRM-5102","Training and Development","course"),("HRM-5103","Compensation Management","course"),("HRM-5104","Conflict Management","course"),("HRM-5105","Strategic Human Resource Management","course"),
         ("HRM-5201","International Human Resource Management","course"),("HRM-5202","Human Resource Information System","course"),("HRM-5203","Career Planning and Development","course"),("HRM-5204","Performance Management","course"),("HRM-5205","Contemporary Issues in HRM","course"),
+        ("MGT-1201","Business Communication","course"),
+        ("GED-1202","Computer in Business","course"),
+        ("MGT-1203","Principles of Finance","course"),
+        ("GED-1204","Microeconomics","course"),
+        ("GED-1205","Communicative English","course"),
+        ("GED-1250","Communicative English II","course"),
+        ("MGT-3201","Industrial Relations","course"),
+        ("MGT-3202","Management Information System","course"),
+        ("MGT-3203","Business Ethics and CSR","course"),
+        ("MGT-3204","Management Science","course"),
+        ("MGT-3205","Entrepreneurship and SME Management","course"),
+        ("GED-3203","Business Ethics and CSR","course"),
     ]
     return [{"code": code, "full_name": name, "type": kind} for code, name, kind in data]
