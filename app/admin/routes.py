@@ -271,24 +271,37 @@ def get_stats():
 
 @admin_bp.route('/api/seed-database', methods=['POST'])
 def seed_database():
+    """Load only the 22 Nov 2026 final routine and its exact mappings."""
     ok, err = _require_token()
     if not ok:
         return err
+
     sb = get_supabase_admin()
     try:
         mappings = get_seed_mappings()
-        sb.table('mappings').upsert(mappings, on_conflict='code').execute()
-        try:
-            sb.table('routines').delete() \
-              .neq('id', '00000000-0000-0000-0000-000000000000').execute()
-        except Exception:
-            pass
         routines = get_seed_routines()
+
+        if len(routines) != 55:
+            return jsonify({
+                'success': False,
+                'error': f'Canonical routine must contain 55 entries; got {len(routines)}.'
+            }), 500
+
+        # HARD REPLACE: no previous routine or mapping is kept as fallback.
+        sb.table('mappings').delete().neq('code', '__never__').execute()
+        sb.table('routines').delete().neq(
+            'id', '00000000-0000-0000-0000-000000000000'
+        ).execute()
+
+        for i in range(0, len(mappings), 20):
+            sb.table('mappings').insert(mappings[i:i+20]).execute()
         for i in range(0, len(routines), 20):
             sb.table('routines').insert(routines[i:i+20]).execute()
+
         return jsonify({
             'success': True,
-            'message': f'Seeded {len(mappings)} mappings and {len(routines)} routine entries.'
+            'message': f'Replaced database with {len(mappings)} final mappings and {len(routines)} final routine entries.',
+            'effective_from': '2026-11-22',
         })
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -296,7 +309,7 @@ def seed_database():
 
 @admin_bp.route('/api/upload-routine', methods=['POST'])
 def upload_routine():
-    """Parse and validate first; replace the routine only after success."""
+    """Validate a routine file, then hard-replace the current routine/mappings."""
     ok, err = _require_token()
     if not ok:
         return err
@@ -314,7 +327,6 @@ def upload_routine():
 
     sb = get_supabase_admin()
     tmp_path = None
-    old_rows = []
     try:
         with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
             file.save(tmp.name)
@@ -324,12 +336,15 @@ def upload_routine():
         if not entries:
             return jsonify({'error': 'No valid routine entries found.'}), 400
 
-        old_rows = sb.table('routines').select('*').execute().data or []
-        sb.table('mappings').upsert(get_seed_mappings(), on_conflict='code').execute()
+        # HARD REPLACE: old routine and old mappings are deleted.
+        sb.table('mappings').delete().neq('code', '__never__').execute()
         sb.table('routines').delete().neq(
             'id', '00000000-0000-0000-0000-000000000000'
         ).execute()
 
+        mappings = get_seed_mappings()
+        for i in range(0, len(mappings), 20):
+            sb.table('mappings').insert(mappings[i:i+20]).execute()
         for i in range(0, len(entries), 20):
             sb.table('routines').insert(entries[i:i+20]).execute()
 
@@ -338,18 +353,9 @@ def upload_routine():
             'inserted': len(entries),
             'format': 'word' if suffix == '.docx' else 'excel',
             'effective_from': '2026-11-22',
-            'message': f'Uploaded {len(entries)} validated routine entries.',
+            'message': f'Replaced old routine with {len(entries)} validated entries.',
         })
     except Exception as e:
-        try:
-            if old_rows:
-                sb.table('routines').delete().neq(
-                    'id', '00000000-0000-0000-0000-000000000000'
-                ).execute()
-                for i in range(0, len(old_rows), 20):
-                    sb.table('routines').insert(old_rows[i:i+20]).execute()
-        except Exception:
-            pass
         return jsonify({'success': False, 'error': str(e)}), 500
     finally:
         if tmp_path:
@@ -563,7 +569,7 @@ def delete_routine_slot(routine_id):
 
 @admin_bp.route('/api/routine-reseed', methods=['POST'])
 def routine_reseed():
-    """Replace the database with the validated 22 Nov 2026 canonical seed."""
+    """Hard-replace Supabase with the 22 Nov 2026 final routine."""
     ok, err = _require_token()
     if not ok:
         return err
@@ -573,18 +579,24 @@ def routine_reseed():
         return jsonify({'error': 'Confirmation required: {"confirm": true}'}), 400
 
     sb = get_supabase_admin()
-    old_rows = []
     try:
         mappings = get_seed_mappings()
         routines = get_seed_routines()
-        if len(routines) != 55:
-            return jsonify({'error': f'Expected 55 canonical routine entries; got {len(routines)}.'}), 500
 
-        old_rows = sb.table('routines').select('*').execute().data or []
-        sb.table('mappings').upsert(mappings, on_conflict='code').execute()
+        if len(routines) != 55:
+            return jsonify({
+                'success': False,
+                'error': f'Canonical routine must contain 55 entries; got {len(routines)}.'
+            }), 500
+
+        # No backup/rollback of the old routine. The new routine is the source of truth.
+        sb.table('mappings').delete().neq('code', '__never__').execute()
         sb.table('routines').delete().neq(
             'id', '00000000-0000-0000-0000-000000000000'
         ).execute()
+
+        for i in range(0, len(mappings), 20):
+            sb.table('mappings').insert(mappings[i:i+20]).execute()
         for i in range(0, len(routines), 20):
             sb.table('routines').insert(routines[i:i+20]).execute()
 
@@ -593,18 +605,9 @@ def routine_reseed():
             'inserted_routines': len(routines),
             'inserted_mappings': len(mappings),
             'effective_from': '2026-11-22',
-            'message': f'Reseeded {len(routines)} routine entries for 22 November 2026.',
+            'message': 'Old routine/mappings removed; final 22 Nov 2026 routine installed.',
         })
     except Exception as e:
-        try:
-            if old_rows:
-                sb.table('routines').delete().neq(
-                    'id', '00000000-0000-0000-0000-000000000000'
-                ).execute()
-                for i in range(0, len(old_rows), 20):
-                    sb.table('routines').insert(old_rows[i:i+20]).execute()
-        except Exception:
-            pass
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
