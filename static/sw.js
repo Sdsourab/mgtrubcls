@@ -1,5 +1,5 @@
 /**
- * UniSync Service Worker v4.2
+ * UniSync Service Worker v4.3
  *
  * KEY CHANGES:
  *  - Push event handler: fires even when app is CLOSED / screen OFF
@@ -7,7 +7,7 @@
  *  - notificationclick routes user to the correct URL
  */
 
-const CACHE_VERSION = 'v4.2';
+const CACHE_VERSION = 'v4.3-recovery';
 const CACHE_NAME    = 'unisync-' + CACHE_VERSION;
 const OFFLINE_URL   = '/offline';
 
