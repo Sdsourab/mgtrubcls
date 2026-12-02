@@ -1,6 +1,6 @@
 # UniSync — Academic Portal
 ### Department of Management · Rabindra University, Bangladesh
-**Class Schedule effective: 25 March 2026**
+**Class Schedule effective: 22 November 2026**
 
 ---
 
@@ -105,7 +105,7 @@ The `vercel.json` maps `@openrouter-api-key` to the secret automatically.
    UPDATE profiles SET role = 'admin' WHERE email = 'your@email.com';
    ```
 3. Go to `/admin/` → click **"Seed Routine & Mappings"**  
-4. The complete class schedule (51 entries, 8 teachers, 27 courses) loads instantly ✅
+4. The complete final class schedule (55 entries, 7 teachers, 37 mappings) loads instantly ✅
 
 ---
 
@@ -124,7 +124,7 @@ UniSync/
 │
 ├── core/
 │   ├── supabase_client.py       Anon + Service Role clients
-│   ├── excel_parser.py          Excel parser + full seed data (51 routines)
+│   ├── excel_parser.py          Excel parser + full seed data (55 routines)
 │   ├── holidays.py              Bangladesh holiday list 2026
 │   ├── mailer.py                Flask-Mail helpers
 │   └── scheduler.py             APScheduler background jobs
