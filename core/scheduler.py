@@ -125,13 +125,14 @@ def job_daily_summary(app):
                     app.logger.info(f'[Scheduler] Holiday ({hol_name}) — no classes for {email}')
                 else:
                     try:
-                        # FIX: Only filter by day + program.
-                        # Do NOT filter by course_year/course_semester —
-                        # those columns don't exist in the routines table.
-                        classes_resp = sb.table('routines').select('*') \
+                        q = sb.table('routines').select('*') \
                             .eq('day', day_name) \
-                            .eq('program', program) \
-                            .order('time_start').execute()
+                            .eq('program', program)
+                        if year is not None:
+                            q = q.eq('course_year', int(year))
+                        if semester is not None:
+                            q = q.eq('course_semester', int(semester))
+                        classes_resp = q.order('time_start').execute()
                         classes = classes_resp.data or []
                     except Exception as e:
                         app.logger.error(f'[Scheduler] routines query error: {e}')
