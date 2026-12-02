@@ -525,8 +525,8 @@ def upsert_routine_slot():
         'program':         program,
         'course_year':     course_year,
         'course_semester': course_semester,
-        'session':         session or meta[3],
-        'effective_from':  data.get('effective_from', '2026-11-22'),
+        'session':         session or meta[3] or None,
+        'effective_from':  data.get('effective_from') or '2026-11-22',
     }
 
     sb = get_supabase_admin()
