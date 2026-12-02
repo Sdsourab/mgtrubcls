@@ -72,15 +72,15 @@
 
 {% block extra_js %}
 <script>
-const ROOMS = ['101', '201', '1001'];
+const ROOMS = ['101', '201', '1001', 'Computer Lab'];
 const ROOM_LABELS = {
-  '101':  'Room 101',
-  '201':  'Room 201',
-  '1001': 'Computer Lab (1001)',
+  '101':          'Room 101',
+  '201':          'Room 201',
+  '1001':         'Room 1001',
+  'Computer Lab': 'Computer Lab',
 };
 
 const TEACHER_MAP = {
-  FA:  'Prof. Dr. Feroz Ahmed',
   HR:  'Habibur Rahaman',
   MK:  'Malina Khatun',
   PKP: 'Proshanta Kumar Podder',
@@ -90,7 +90,7 @@ const TEACHER_MAP = {
   THT: 'Tamima Hasan Taishi',
 };
 
-// ── New time slots effective 06 April 2026 ──────────────────
+// ── Final time slots effective 22 November 2026 ──────────────────
 // Matches exactly what is stored in DB time_start/time_end
 const TIME_SLOTS = [
   { key: '09:00-10:10', label: '9:00–10:10 AM',  start: '09:00', end: '10:10' },
@@ -117,7 +117,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       `${prog} · Year ${yr} · Semester ${sem}`;
 
     document.getElementById('routineSubtitle').textContent =
-      `${prog} Y${yr} S${sem} · Effective: 06 April 2026`;
+      `${prog} Y${yr} S${sem} · Effective: 22 November 2026`;
   }
 
   await loadMappings();
