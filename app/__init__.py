@@ -159,14 +159,14 @@ def create_app(config_name: str = None):
                     try:
                         q = sb.table('routines').select('*') \
                             .eq('day', day_name) \
-                            .eq('program', user.get('program', 'BBA'))\r
+                            .eq('program', user.get('program', 'BBA'))
 
-                        user_year = user.get('year')\r
-                        user_semester = user.get('semester')\r
-                        if user_year is not None:\r
-                            q = q.eq('course_year', int(user_year))\r
-                        if user_semester is not None:\r
-                            q = q.eq('course_semester', int(user_semester))\r
+                        user_year = user.get('year')
+                        user_semester = user.get('semester')
+                        if user_year is not None:
+                            q = q.eq('course_year', int(user_year))
+                        if user_semester is not None:
+                            q = q.eq('course_semester', int(user_semester))
 
                         rows = q.order('time_start').execute()
                         classes = rows.data or []
