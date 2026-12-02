@@ -52,16 +52,18 @@ def _with_12h(rows):
 
 
 def _apply_filters(q, program: str, year: str, semester: str):
-    """
-    Apply semester/year/program filters with NO fallback.
-    If no rows match, the caller receives an empty list.
-    """
-    if program and year and semester:
+    """Apply canonical program/year/semester filters."""
+    if program:
+        q = q.eq('program', program)
+    if year:
         try:
-            q = q.eq('program', program) \
-                 .eq('course_year',     int(year)) \
-                 .eq('course_semester', int(semester))
-        except Exception:
+            q = q.eq('course_year', int(year))
+        except (TypeError, ValueError):
+            pass
+    if semester:
+        try:
+            q = q.eq('course_semester', int(semester))
+        except (TypeError, ValueError):
             pass
     return q
 
