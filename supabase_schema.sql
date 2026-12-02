@@ -107,10 +107,14 @@ create table if not exists public.routines (
     time_slot    text not null,
     time_start   text not null,
     time_end     text not null,
-    course_code  text,
-    teacher_code text,
-    session      text,
-    created_at   timestamptz default now()
+    course_code     text,
+    teacher_code    text,
+    session         text,
+    program         text,
+    course_year     int,
+    course_semester int,
+    effective_from  date,
+    created_at      timestamptz default now()
 );
 
 alter table public.routines enable row level security;
@@ -209,11 +213,11 @@ CREATE POLICY "Users manage own plans"
 CREATE INDEX IF NOT EXISTS idx_plans_user_date
     ON public.plans(user_id, date);
 
--- ── Final routine metadata columns ───────────────────────────
+-- ── Final routine metadata columns / compatibility ───────────
 -- The actual 22 Nov 2026 data is loaded by:
 -- supabase_migrations/2026-11-22_FINAL_ROUTINE_REPLACE.sql
 ALTER TABLE public.routines
-    ADD COLUMN IF NOT EXISTS program text DEFAULT 'ALL';
+    ADD COLUMN IF NOT EXISTS program text;
 
 ALTER TABLE public.routines
     ADD COLUMN IF NOT EXISTS course_year int;
