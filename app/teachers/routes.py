@@ -12,6 +12,7 @@ Teacher portal:
 
 from flask import Blueprint, jsonify, request, render_template
 from core.supabase_client import get_supabase_admin
+from core.excel_parser import COURSE_META
 from datetime import date as _date
 
 teachers_bp = Blueprint('teachers', __name__)
@@ -252,18 +253,38 @@ def assign_course():
             return jsonify({'error': f'Missing fields: {", ".join(missing)}'}), 400
 
         try:
+            course_code = data['course_code'].strip().upper()
+            meta = COURSE_META.get(course_code, ('', 0, 0, ''))
+
+            if meta[0]:
+                program = meta[0]
+                course_year = meta[1]
+                course_semester = meta[2]
+                canonical_session = meta[3] or None
+            else:
+                program = str(data.get('program', '')).strip()
+                course_year = int(data.get('course_year', 0))
+                course_semester = int(data.get('course_semester', 0))
+                canonical_session = None
+
+                if not program or course_year <= 0 or course_semester <= 0:
+                    return jsonify({
+                        'error': 'Unknown course code: provide program, year and semester explicitly'
+                    }), 400
+
             payload = {
                 'day':            data['day'],
                 'time_start':     data['time_start'],
                 'time_end':       data['time_end'],
-                'course_code':    data['course_code'],
+                'course_code':    course_code,
                 'teacher_code':   teacher_code,
                 'room_no':        data['room_no'],
-                'program':        data.get('program', 'BBA'),
-                'course_year':    int(data.get('course_year', 1)),
-                'course_semester': int(data.get('course_semester', 1)),
+                'program':        program,
+                'course_year':    course_year,
+                'course_semester': course_semester,
                 'time_slot':      f"{data['time_start']}-{data['time_end']}",
-                'session':        data.get('session', '2025-26'),
+                'session':        data.get('session') or canonical_session,
+                'effective_from': data.get('effective_from') or '2026-11-22',
             }
             resp = sb.table('routines').insert(payload).execute()
             return jsonify({'success': True, 'action': 'created', 'data': resp.data}), 201
