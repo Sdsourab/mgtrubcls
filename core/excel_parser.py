@@ -374,4 +374,3 @@ def get_seed_mappings() -> List[Dict]:
         ("HRM-5102", "HRM-5102", "course"),
     ]
     return [{"code": code, "full_name": name, "type": kind} for code, name, kind in data]
-    return [{"code": code, "full_name": name, "type": kind} for code, name, kind in data]
