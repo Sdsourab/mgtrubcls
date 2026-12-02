@@ -56,7 +56,8 @@ INSERT INTO public.mappings (code, full_name, type) VALUES
 ('HRM-5202','Human Resource Information System','course'),
 ('HRM-5203','Career Planning and Development','course'),
 ('HRM-5204','Performance Management','course'),
-('HRM-5205','Contemporary Issues in HRM','course'),
+('HRM-5205','Contemporary Issues in HRM','course')
+);
 
 INSERT INTO public.routines
 (day, room_no, time_slot, time_start, time_end, course_code, teacher_code,
@@ -128,6 +129,17 @@ COMMIT;
 
 SELECT COUNT(*) AS routine_count FROM public.routines;
 SELECT COUNT(*) AS mapping_count FROM public.mappings;
+SELECT
+    program,
+    course_year,
+    course_semester,
+    session,
+    effective_from,
+    COUNT(*) AS class_count
+FROM public.routines
+GROUP BY program, course_year, course_semester, session, effective_from
+ORDER BY program, course_year, course_semester;
+
 SELECT day, COUNT(*) AS classes
 FROM public.routines
 GROUP BY day
