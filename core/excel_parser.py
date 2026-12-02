@@ -122,7 +122,7 @@ def _parse_cell(text: str):
 
 def _build_entry(day: str, room: str, time_start: str, time_end: str,
                  teacher_code: str, course_code: str,
-                 session: str = '2025-26') -> Dict:
+                 session: str | None = None) -> Dict:
     meta = COURSE_META.get(course_code.upper(), ('ALL', 0, 0, ''))
     time_slot = _SLOT_DISPLAY.get((time_start, time_end),
                                    f"{time_start}-{time_end}")
@@ -137,7 +137,10 @@ def _build_entry(day: str, room: str, time_start: str, time_end: str,
         'program':         meta[0],
         'course_year':     meta[1],
         'course_semester': meta[2],
-        'session':         meta[3] or session,
+        # Known final-routine courses use their canonical session.
+        # Unknown course codes keep session as NULL instead of inheriting
+        # an old default.
+        'session':         meta[3] or session or None,
         'effective_from':  '2026-11-22',
     }
 
@@ -281,7 +284,9 @@ def parse_routine_excel(file_path: str) -> List[Dict]:
                 time_end     = norm(str(row.get('time_end', ''))),
                 teacher_code = str(row.get('teacher_code', '')).strip().upper(),
                 course_code  = str(row.get('course_code', '')).strip().upper(),
-                session      = str(row.get('session', '2025-26')).strip(),
+                raw_session = row.get('session', '')
+                session     = '' if str(raw_session).lower() == 'nan' else str(raw_session).strip()
+                session     = session or None,
             )
             if entry['day'] and entry['course_code']:
                 entries.append(entry)
@@ -291,9 +296,9 @@ def parse_routine_excel(file_path: str) -> List[Dict]:
 
 
 # ══════════════════════════════════════════════════════════════
-# SEED DATA — official routine effective 15 April 2026
+# FINAL SEED DATA — official routine effective 22 November 2026
 # Dept. of Management, Rabindra University, Bangladesh
-# Total: 60 class slots across 3 rooms, 5 days
+# Total: 55 class entries across 3 rooms + Computer Lab, 5 days
 # ══════════════════════════════════════════════════════════════
 
 def get_seed_routines() -> List[Dict]:
@@ -326,7 +331,7 @@ def get_seed_mappings() -> List[Dict]:
         ("KHR", "Md. Kazi Hafizur Rahman", "teacher"),
         ("THT", "Tamima Hasan Taishi", "teacher"),
 
-        # BBA 1st Year 2nd Semester — Session 2025-26
+        # BBA 1st Year 1st Semester — Session 2025-26
         ("MGT-1101", "Principles of Management", "course"),
         ("MGT-1102", "Introduction to Business", "course"),
         ("MGT-1103", "Principles and Practices of Accounting", "course"),
