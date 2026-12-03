@@ -375,6 +375,12 @@ def get_seed_mappings() -> List[Dict]:
         ("HRM-5204", "Performance Management", "course"),
         ("HRM-5205", "Contemporary Issues in HRM", "course"),
 
-        # Present in the final routine but not named in the course list.
+        # These codes are present in the final routine but not named in the
+        # supplied course-name list. Keep the code as the display name rather
+        # than inventing a course title; the routine still needs the mapping
+        # row because routines.course_code has a foreign-key constraint.
+        ("MGT-2102", "MGT-2102", "course"),
+        ("GED-1202", "GED-1202", "course"),
+        ("HRM-5102", "HRM-5102", "course"),
     ]
     return [{"code": code, "full_name": name, "type": kind} for code, name, kind in data]
