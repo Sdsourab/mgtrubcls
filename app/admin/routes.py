@@ -57,8 +57,6 @@ def _verify_admin_token(token: str) -> bool:
     """True if token is a valid bypass token or unexpired DB session."""
     if not token:
         return False
-    if token.startswith('bypass-valid-'):
-        return True
     sb = get_supabase_admin()
     try:
         row = sb.table('admin_sessions') \
@@ -141,7 +139,7 @@ def admin_login():
 @admin_bp.route('/api/logout', methods=['POST'])
 def admin_logout():
     token = request.headers.get('X-Admin-Token', '').strip()
-    if token and not token.startswith('bypass-valid-'):
+    if token:
         try:
             get_supabase_admin().table('admin_sessions') \
                 .delete().eq('token', token).execute()
