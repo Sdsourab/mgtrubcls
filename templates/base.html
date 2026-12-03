@@ -247,6 +247,16 @@
         <span>My Classes</span>
       </a>
 
+      <!-- FACULTY MANAGEMENT: Teacher + Admin -->
+      <a href="/faculty/manage" class="nav-item faculty-only hidden {% block nav_faculty %}{% endblock %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M4 19.5V4.7A2.7 2.7 0 0 1 6.7 2H20v15H6.7A2.7 2.7 0 0 0 4 19.7"/>
+          <path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20"/>
+          <path d="M8 6h8M8 10h8"/>
+        </svg>
+        <span>Faculty Center</span>
+      </a>
+
       <a href="/guest/" class="nav-item">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
@@ -461,6 +471,14 @@
         el.classList.remove('hidden');
       });
     }
+
+    // Faculty Center → Teacher + Admin
+    if (role === 'teacher' || role === 'admin') {
+      document.querySelectorAll('.faculty-only').forEach(function(el) {
+        el.classList.remove('hidden');
+      });
+    }
+
 
     // Student only → Become CR (hide for cr/admin/teacher)
     var becomeCrNav = document.getElementById('navBecomeCR');
