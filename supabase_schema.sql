@@ -365,3 +365,43 @@ ALTER TABLE public.class_changes
 
 CREATE INDEX IF NOT EXISTS idx_class_changes_routine_date
     ON public.class_changes(routine_id, change_date);
+
+
+-- ── Faculty routine integrity ─────────────────────────────────
+CREATE OR REPLACE FUNCTION public.fn_unisync_validate_routine_conflict()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM public.routines r
+    WHERE r.id <> NEW.id
+      AND r.day = NEW.day
+      AND r.time_start < NEW.time_end
+      AND r.time_end > NEW.time_start
+      AND (
+        r.room_no = NEW.room_no
+        OR (
+          r.program = NEW.program
+          AND r.course_year = NEW.course_year
+          AND r.course_semester = NEW.course_semester
+        )
+        OR (
+          r.teacher_code IS NOT NULL
+          AND NEW.teacher_code IS NOT NULL
+          AND r.teacher_code = NEW.teacher_code
+        )
+      )
+  ) THEN
+    RAISE EXCEPTION 'Routine conflict: room, batch, or teacher already has an overlapping class';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_unisync_routine_conflict ON public.routines;
+CREATE TRIGGER trg_unisync_routine_conflict
+BEFORE INSERT OR UPDATE ON public.routines
+FOR EACH ROW
+EXECUTE FUNCTION public.fn_unisync_validate_routine_conflict();
