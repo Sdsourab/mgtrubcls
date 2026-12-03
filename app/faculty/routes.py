@@ -32,6 +32,16 @@ SLOTS = [
 
 DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
+DEFAULT_BATCHES = [
+    {"program": "BBA", "year": 1, "semester": 1, "session": "2025-26"},
+    {"program": "BBA", "year": 2, "semester": 1, "session": "2024-25"},
+    {"program": "BBA", "year": 3, "semester": 1, "session": "2023-24"},
+    {"program": "BBA", "year": 4, "semester": 1, "session": "2022-23"},
+    {"program": "BBA", "year": 4, "semester": 2, "session": "2021-22"},
+    {"program": "MBA", "year": 1, "semester": 1, "session": ""},
+    {"program": "MBA", "year": 2, "semester": 2, "session": "2024-25"},
+]
+
 
 def _sb():
     return get_supabase_admin()
@@ -50,7 +60,7 @@ def _batch_notice(sb, profile, title, body, program, year, semester):
             "title": title,
             "content": f"<p>{body}</p>",
             "content_text": body,
-            "type": "routine_update",
+            "type": "general",
             "program": program,
             "target_year": int(year),
             "target_sem": int(semester),
@@ -249,6 +259,19 @@ def _extra_change_conflict(sb, booking_date, room, start, end):
     return None
 
 
+def _cancelled_routine_ids(sb, booking_date):
+    rows = (
+        sb.table("class_changes")
+        .select("routine_id,type")
+        .eq("change_date", booking_date)
+        .eq("type", "cancel")
+        .execute()
+        .data
+        or []
+    )
+    return {r.get("routine_id") for r in rows if r.get("routine_id")}
+
+
 def _cancelled_course_codes(sb, booking_date):
     rows = (
         sb.table("class_changes")
@@ -287,20 +310,29 @@ def catalog():
 
     batches = []
     seen = set()
+    for item in DEFAULT_BATCHES:
+        item = dict(item)
+        item["label"] = (
+            f"{item['program']} · Year {item['year']} · Sem {item['semester']} · "
+            f"{item['session'] or 'No session'}"
+        )
+        batches.append(item)
+        seen.add((item["program"], item["year"], item["semester"], item["session"]))
+
     for r in rows:
         key = (
             r.get("program"),
             int(r.get("course_year") or 0),
             int(r.get("course_semester") or 0),
-            r.get("session"),
+            r.get("session") or "",
         )
-        if key not in seen and key[0]:
+        if key[0] and key not in seen:
             seen.add(key)
             batches.append({
                 "program": key[0],
                 "year": key[1],
                 "semester": key[2],
-                "session": key[3] or "",
+                "session": key[3],
                 "label": f"{key[0]} · Year {key[1]} · Sem {key[2]} · {key[3] or 'No session'}",
             })
 
@@ -330,12 +362,31 @@ def catalog():
         own_set = {r.get("course_code") for r in own_rows}
         own_courses = [c for c in courses if c["code"] in own_set]
 
+    my_slots = []
+    if teacher_code:
+        own_slot_rows = (
+            sb.table("routines")
+            .select("id,program,course_year,course_semester,session,day,time_start,time_end,room_no,course_code,teacher_code")
+            .eq("teacher_code", teacher_code)
+            .order("day")
+            .order("time_start")
+            .execute()
+            .data
+            or []
+        )
+        for row in own_slot_rows:
+            my_slots.append({
+                **row,
+                "label": f"{row.get('course_code')} · {row.get('day')} {row.get('time_start')}–{row.get('time_end')} · Room {row.get('room_no')}",
+            })
+
     return jsonify({
         "success": True,
         "batches": batches,
         "courses": sorted(courses, key=lambda x: x["code"]),
         "teachers": sorted(teachers, key=lambda x: x["code"]),
         "my_courses": sorted(own_courses, key=lambda x: x["code"]),
+        "my_slots": my_slots,
         "rooms": ROOMS,
         "slots": SLOTS,
         "days": VALID_DAYS,
@@ -523,6 +574,7 @@ def room_availability():
 
     day = _weekday(date_str)
     sb = _sb()
+    cancelled_ids = _cancelled_routine_ids(sb, date_str)
     cancelled = _cancelled_course_codes(sb, date_str)
 
     routines = sb.table("routines").select(
@@ -566,6 +618,8 @@ def room_availability():
             busy = None
             for row in routines:
                 if row.get("room_no") != room or row.get("day") != day:
+                    continue
+                if row.get("id") in cancelled_ids:
                     continue
                 key = (
                     row.get("course_code"),
@@ -779,80 +833,72 @@ def cancel_class():
         return err
 
     data = request.get_json() or {}
-    course = str(data.get("course_code") or "").strip().upper()
+    routine_id = str(data.get("routine_id") or "").strip()
     change_date = str(data.get("change_date") or "").strip()
     reason = str(data.get("reason") or "").strip()
 
-    if not course or not change_date:
-        return jsonify({"error": "Course and date are required."}), 400
+    if not routine_id or not change_date:
+        return jsonify({"error": "Specific routine slot and date are required."}), 400
 
     sb = _sb()
+    try:
+        routine = sb.table("routines").select("*").eq("id", routine_id).single().execute().data
+    except Exception:
+        routine = None
+
+    if not routine:
+        return jsonify({"error": "Routine slot not found."}), 404
+
     teacher_code = current_teacher_code(profile)
-    if not is_admin(profile) and not _teacher_owns_course(sb, teacher_code, course):
-        return jsonify({"error": "You can only manage classes assigned to your faculty profile."}), 403
+    if not is_admin(profile) and routine.get("teacher_code") != teacher_code:
+        return jsonify({"error": "You can only cancel your own assigned class."}), 403
 
-    course_rows = (
-        sb.table("routines")
-        .select("program,course_year,course_semester")
-        .eq("course_code", course)
-        .limit(1)
-        .execute()
-        .data
-        or []
-    )
-    if not course_rows:
-        return jsonify({"error": "Course is not present in the current routine."}), 404
-
-    target = course_rows[0]
     payload = {
         "type": "cancel",
-        "course_code": course,
-        "teacher_code": teacher_code,
-        "program": target.get("program") or "BBA",
-        "target_year": int(target.get("course_year") or 1),
-        "target_semester": int(target.get("course_semester") or 1),
+        "routine_id": routine_id,
+        "course_code": routine.get("course_code"),
+        "teacher_code": routine.get("teacher_code"),
+        "program": routine.get("program") or "BBA",
+        "target_year": int(routine.get("course_year") or 1),
+        "target_semester": int(routine.get("course_semester") or 1),
         "change_date": change_date,
+        "time_start": routine.get("time_start"),
+        "time_end": routine.get("time_end"),
+        "room_no": routine.get("room_no"),
         "reason": reason,
         "created_by": profile["_auth_user_id"],
         "created_by_name": profile.get("full_name") or "Faculty",
     }
 
     try:
-        existing = (
-            sb.table("class_changes")
-            .select("id")
-            .eq("type", "cancel")
-            .eq("course_code", course)
-            .eq("change_date", change_date)
-            .limit(1)
-            .execute()
-            .data
-            or []
+        duplicate = (
+            sb.table("class_changes").select("id")
+            .eq("type", "cancel").eq("routine_id", routine_id)
+            .eq("change_date", change_date).limit(1).execute().data or []
         )
-        if existing:
-            return jsonify({"error": "This class is already cancelled for that date."}), 409
+        if duplicate:
+            return jsonify({"error": "This exact class is already cancelled for that date."}), 409
+    except Exception:
+        pass
 
+    try:
         resp = sb.table("class_changes").insert(payload).execute()
         _batch_notice(
             sb, profile, "Class Cancelled",
-            f"{course} class on {change_date} has been cancelled. {reason}".strip(),
-            target.get("program"), target.get("course_year"), target.get("course_semester")
+            f"{routine.get('course_code')} on {change_date} at {routine.get('time_start')}–{routine.get('time_end')} "
+            f"in Room {routine.get('room_no')} was cancelled. {reason}".strip(),
+            routine.get("program"), routine.get("course_year"), routine.get("course_semester")
         )
-        try:
-            from core.push import push_to_batch
-            push_to_batch(
-                target.get("program") or "BBA",
-                int(target.get("course_year") or 1),
-                int(target.get("course_semester") or 1),
-                title="Class Cancelled",
-                body=f"{course} class on {change_date} has been cancelled.",
-                url="/notices/"
-            )
-        except Exception:
-            pass
-
         return jsonify({"success": True, "data": resp.data}), 201
     except Exception as exc:
+        if "routine_id" in str(exc).lower():
+            fallback = dict(payload)
+            fallback.pop("routine_id", None)
+            try:
+                resp = sb.table("class_changes").insert(fallback).execute()
+                return jsonify({"success": True, "migration_required": True, "data": resp.data}), 201
+            except Exception:
+                pass
         return jsonify({"success": False, "error": str(exc)}), 500
 
 
@@ -863,22 +909,29 @@ def extra_class():
         return err
 
     data = request.get_json() or {}
-    course = str(data.get("course_code") or "").strip().upper()
+    routine_id = str(data.get("routine_id") or "").strip()
     date_str = str(data.get("change_date") or "").strip()
     start = str(data.get("time_start") or "").strip()
     end = str(data.get("time_end") or "").strip()
     room = str(data.get("room_no") or "").strip()
     reason = str(data.get("reason") or "").strip()
 
-    if not course or not date_str or not room:
-        return jsonify({"error": "Course, date and room are required."}), 400
+    if not routine_id or not date_str or not room:
+        return jsonify({"error": "Source class, date and room are required."}), 400
     if room not in ROOMS or (start, end) not in {(s["start"], s["end"]) for s in SLOTS}:
         return jsonify({"error": "Use an official room and time slot."}), 400
 
     sb = _sb()
+    try:
+        source = sb.table("routines").select("*").eq("id", routine_id).single().execute().data
+    except Exception:
+        source = None
+    if not source:
+        return jsonify({"error": "Source routine slot not found."}), 404
+
     teacher_code = current_teacher_code(profile)
-    if not is_admin(profile) and not _teacher_owns_course(sb, teacher_code, course):
-        return jsonify({"error": "You can only add extra classes for a course assigned to you."}), 403
+    if not is_admin(profile) and source.get("teacher_code") != teacher_code:
+        return jsonify({"error": "You can only add extra classes for your assigned class."}), 403
 
     try:
         booking_conflict = _active_booking_conflict(sb, date_str, room, start, end)
@@ -887,15 +940,15 @@ def extra_class():
 
         routine_rows = (
             sb.table("routines")
-            .select("room_no,time_start,time_end,course_code,program,course_year,course_semester")
-            .eq("day", _weekday(date_str))
-            .eq("room_no", room)
-            .execute()
-            .data
-            or []
+            .select("id,room_no,time_start,time_end,course_code,program,course_year,course_semester")
+            .eq("day", _weekday(date_str)).eq("room_no", room)
+            .execute().data or []
         )
+        cancelled_ids = _cancelled_routine_ids(sb, date_str)
         cancelled = _cancelled_course_codes(sb, date_str)
         for row in routine_rows:
+            if row.get("id") in cancelled_ids:
+                continue
             key = (row.get("course_code"), int(row.get("course_year") or 0), int(row.get("course_semester") or 0))
             if key in cancelled:
                 continue
@@ -906,26 +959,14 @@ def extra_class():
         if extra_conflict:
             return jsonify({"error": "Another extra class already uses this room at that time."}), 409
 
-        target_rows = (
-            sb.table("routines")
-            .select("program,course_year,course_semester,session,teacher_code")
-            .eq("course_code", course)
-            .limit(1)
-            .execute()
-            .data
-            or []
-        )
-        if not target_rows:
-            return jsonify({"error": "Course is not present in the current routine."}), 404
-        target = target_rows[0]
-
         payload = {
             "type": "extra",
-            "course_code": course,
-            "teacher_code": teacher_code,
-            "program": target.get("program") or "BBA",
-            "target_year": int(target.get("course_year") or 1),
-            "target_semester": int(target.get("course_semester") or 1),
+            "routine_id": routine_id,
+            "course_code": source.get("course_code"),
+            "teacher_code": source.get("teacher_code"),
+            "program": source.get("program") or "BBA",
+            "target_year": int(source.get("course_year") or 1),
+            "target_semester": int(source.get("course_semester") or 1),
             "change_date": date_str,
             "time_start": start,
             "time_end": end,
@@ -935,16 +976,25 @@ def extra_class():
             "created_by_name": profile.get("full_name") or "Faculty",
         }
 
-        resp = sb.table("class_changes").insert(payload).execute()
+        try:
+            resp = sb.table("class_changes").insert(payload).execute()
+        except Exception as exc:
+            if "routine_id" not in str(exc).lower():
+                raise
+            fallback = dict(payload)
+            fallback.pop("routine_id", None)
+            resp = sb.table("class_changes").insert(fallback).execute()
+
         _batch_notice(
             sb, profile, "Extra Class Added",
-            f"{course} extra class: {date_str} {start}–{end}, Room {room}. {reason}".strip(),
-            target.get("program"), target.get("course_year"), target.get("course_semester")
+            f"{source.get('course_code')} extra class: {date_str} {start}–{end}, Room {room}. {reason}".strip(),
+            source.get("program"), source.get("course_year"), source.get("course_semester")
         )
-
         return jsonify({"success": True, "data": resp.data}), 201
 
     except RuntimeError as exc:
         return jsonify({"success": False, "error": str(exc)}), 503
     except Exception as exc:
         return jsonify({"success": False, "error": str(exc)}), 500
+
+
