@@ -545,6 +545,11 @@ def delete_routine(routine_id):
         if not row:
             return jsonify({"error": "Routine slot not found"}), 404
 
+        if not is_admin(profile):
+            teacher_code = current_teacher_code(profile)
+            if row.get("teacher_code") != teacher_code:
+                return jsonify({"error": "You can only delete your own assigned routine slots."}), 403
+
         sb.table("routines").delete().eq("id", routine_id).execute()
 
         if request.args.get("notify") == "1":
