@@ -164,10 +164,20 @@ def api_register_teacher():
     designation  = data.get('designation',  '').strip()
     teacher_code = data.get('teacher_code', '').strip().upper()
 
-    if not all([email, password, full_name]):
-        return jsonify({'error': 'Name, email and password are required'}), 400
+    if not all([email, password, full_name, teacher_code]):
+        return jsonify({'error': 'Name, email, password and faculty code are required'}), 400
     if len(password) < 6:
         return jsonify({'error': 'Password must be at least 6 characters'}), 400
+
+    sb_admin = get_supabase_admin()
+    try:
+        mapped = sb_admin.table('mappings').select('code, full_name, type') \
+            .eq('code', teacher_code).eq('type', 'teacher').single().execute().data
+    except Exception:
+        mapped = None
+
+    if not mapped:
+        return jsonify({'error': 'Invalid faculty code. Please use the code assigned to your faculty profile.'}), 400
 
     try:
         sb   = get_supabase()
@@ -201,16 +211,6 @@ def api_register_teacher():
             }, on_conflict='user_id').execute()
         except Exception:
             pass
-
-        if teacher_code and full_name:
-            try:
-                sba.table('mappings').upsert({
-                    'code':      teacher_code,
-                    'full_name': full_name,
-                    'type':      'teacher',
-                }, on_conflict='code').execute()
-            except Exception:
-                pass
 
         try:
             from core.mailer import send_welcome
