@@ -1,0 +1,412 @@
+{% extends "base.html" %}
+{% block title %}Faculty Management Center{% endblock %}
+{% block nav_faculty %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+.fm-toolbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0;}
+.fm-field label{display:block;font-size:.72rem;color:var(--text-muted);font-weight:700;margin-bottom:5px;}
+.fm-field select,.fm-field input,.fm-modal input,.fm-modal select{width:100%;box-sizing:border-box;padding:10px 12px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:10px;color:var(--text-primary);font:inherit;}
+.fm-tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin:18px 0;overflow:auto;}
+.fm-tab{border:0;background:none;padding:11px 15px;color:var(--text-muted);font-weight:700;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;}
+.fm-tab.active{color:var(--terra);border-bottom-color:var(--terra);}
+.fm-panel{display:none}.fm-panel.active{display:block}
+.fm-grid{display:grid;grid-template-columns:130px repeat(5,minmax(170px,1fr));min-width:980px;}
+.fm-grid-wrap{overflow:auto;border:1px solid var(--border);border-radius:14px;background:var(--bg-card);}
+.fm-head{padding:11px;border-bottom:1px solid var(--border);font-size:.78rem;font-weight:800;color:var(--text-muted);background:var(--bg-secondary);}
+.fm-day{padding:11px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);font-weight:800;color:var(--terra);font-size:.78rem;}
+.fm-cell{padding:8px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);min-height:110px;background:var(--bg-card);}
+.fm-card{border:1px solid rgba(188,111,55,.22);background:rgba(188,111,55,.04);padding:8px;border-radius:10px;margin-bottom:6px;cursor:pointer;}
+.fm-card:last-child{margin-bottom:0}.fm-card:hover{border-color:var(--terra);}
+.fm-card b{display:block;font-size:.78rem}.fm-card span{display:block;font-size:.68rem;color:var(--text-muted);margin-top:2px;}
+.fm-empty{min-height:92px;display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:.74rem;cursor:pointer;}
+.fm-empty:hover{color:var(--terra);}
+.fm-room-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
+.fm-room-card{border:1px solid var(--border);background:var(--bg-card);border-radius:14px;padding:14px;}
+.fm-room-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:12px;font-weight:800;}
+.fm-slot{display:grid;grid-template-columns:92px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--border);font-size:.75rem;}
+.fm-free{color:#276749}.fm-busy{color:#C53030}.fm-slot button{font-size:.68rem;padding:5px 9px;border-radius:8px;border:1px solid var(--border);background:var(--bg-secondary);color:var(--text-primary);cursor:pointer;}
+.fm-list{display:grid;gap:8px;margin-top:14px;}
+.fm-item{border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--bg-card);}
+.fm-item-title{font-weight:800;font-size:.82rem}.fm-item-meta{font-size:.72rem;color:var(--text-muted);margin-top:4px;line-height:1.5;}
+.fm-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.fm-msg{display:none;padding:10px 12px;border-radius:10px;margin:10px 0;font-size:.8rem}.fm-msg.show{display:block}.fm-msg.ok{background:rgba(56,161,105,.1);color:#276749}.fm-msg.err{background:rgba(229,62,62,.09);color:#C53030;}
+.fm-modal{position:fixed;inset:0;background:rgba(0,0,0,.58);backdrop-filter:blur(5px);z-index:500;display:flex;align-items:center;justify-content:center;padding:18px}.fm-modal.hidden{display:none}.fm-modal-box{width:100%;max-width:520px;background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:22px;max-height:90vh;overflow:auto;}
+.fm-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fm-close{float:right;border:0;background:none;color:var(--text-muted);font-size:1.2rem;cursor:pointer;}
+@media(max-width:800px){.fm-toolbar{grid-template-columns:1fr 1fr}.fm-room-grid{grid-template-columns:1fr}.fm-form-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.fm-toolbar{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+  <div class="page-header scroll-reveal">
+    <div>
+      <h1 class="page-title">Faculty Management Center</h1>
+      <p class="page-sub">Routine, rooms and class changes — no database knowledge required.</p>
+    </div>
+    <span id="fmRole" class="role-badge hidden"></span>
+  </div>
+
+  <div id="fmMsg" class="fm-msg"></div>
+
+  <div class="fm-toolbar">
+    <div class="fm-field"><label>Program</label><select id="fmProgram"></select></div>
+    <div class="fm-field"><label>Year</label><select id="fmYear"></select></div>
+    <div class="fm-field"><label>Semester</label><select id="fmSemester"></select></div>
+    <div class="fm-field"><label>Session</label><select id="fmSession"></select></div>
+  </div>
+
+  <div class="fm-tabs">
+    <button class="fm-tab active" onclick="fmTab('routine',this)">🗓 Routine Manager</button>
+    <button class="fm-tab" onclick="fmTab('rooms',this)">🏫 Room Manager</button>
+    <button class="fm-tab" onclick="fmTab('changes',this)">🔄 Class Changes</button>
+  </div>
+
+  <section id="fm-routine" class="fm-panel active">
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+      <div>
+        <h3 style="margin:0 0 4px;">Batch Routine</h3>
+        <div style="font-size:.76rem;color:var(--text-muted);">Edit a cell to change the real routine for the selected batch.</div>
+      </div>
+      <label style="font-size:.76rem;color:var(--text-muted);display:flex;gap:7px;align-items:center;">
+        <input type="checkbox" id="fmNotify" checked> Notify affected batch
+      </label>
+    </div>
+    <div id="fmRoutineGrid" class="fm-grid-wrap"><div style="padding:30px;text-align:center;color:var(--text-muted)">Loading…</div></div>
+  </section>
+
+  <section id="fm-rooms" class="fm-panel">
+    <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;">
+      <div class="fm-field"><label>Date</label><input type="date" id="fmRoomDate"></div>
+      <button class="btn-primary" onclick="loadRooms()">Check Free Rooms</button>
+    </div>
+    <div id="fmRoomMsg" class="fm-msg"></div>
+    <div id="fmRoomGrid" style="margin-top:14px;"><div style="padding:30px;text-align:center;color:var(--text-muted)">Choose a date.</div></div>
+
+    <div style="margin-top:22px;">
+      <h3 style="margin-bottom:8px;">My Active Room Bookings</h3>
+      <div id="fmBookings" class="fm-list"></div>
+    </div>
+  </section>
+
+  <section id="fm-changes" class="fm-panel">
+    <div class="fm-tabs" style="margin-top:0;">
+      <button class="fm-tab active" onclick="fmChangeTab('cancel',this)">❌ Cancel Class</button>
+      <button class="fm-tab" onclick="fmChangeTab('extra',this)">➕ Extra Class</button>
+      <button class="fm-tab" onclick="fmChangeTab('history',this)">📋 History</button>
+    </div>
+
+    <div id="fm-change-cancel">
+      <div class="fm-form-grid">
+        <div class="fm-field"><label>Course</label><select id="fmCancelCourse"></select></div>
+        <div class="fm-field"><label>Date</label><input type="date" id="fmCancelDate"></div>
+      </div>
+      <div class="fm-field" style="margin-top:10px;"><label>Reason</label><input id="fmCancelReason" placeholder="Reason (optional)"></div>
+      <div class="fm-actions"><button class="btn-primary" onclick="cancelClass()">Cancel Class</button></div>
+    </div>
+
+    <div id="fm-change-extra" style="display:none;">
+      <div class="fm-form-grid">
+        <div class="fm-field"><label>Course</label><select id="fmExtraCourse"></select></div>
+        <div class="fm-field"><label>Date</label><input type="date" id="fmExtraDate"></div>
+        <div class="fm-field"><label>Time</label><select id="fmExtraSlot"></select></div>
+        <div class="fm-field"><label>Room</label><select id="fmExtraRoom"></select></div>
+      </div>
+      <div class="fm-field" style="margin-top:10px;"><label>Reason / Note</label><input id="fmExtraReason" placeholder="Reason (optional)"></div>
+      <div class="fm-actions"><button class="btn-primary" onclick="addExtra()">Add Extra Class</button></div>
+    </div>
+
+    <div id="fm-change-history" style="display:none;">
+      <div id="fmHistory" class="fm-list"></div>
+    </div>
+  </section>
+</div>
+
+<div id="fmModal" class="fm-modal hidden">
+  <div class="fm-modal-box">
+    <button class="fm-close" onclick="closeRoutineModal()">×</button>
+    <h3 id="fmModalTitle" style="margin:0 0 6px;">Routine Slot</h3>
+    <p id="fmModalMeta" style="font-size:.75rem;color:var(--text-muted);margin:0 0 15px;"></p>
+
+    <input type="hidden" id="fmRoutineId">
+    <div class="fm-form-grid">
+      <div class="fm-field"><label>Course</label><select id="fmCourse"></select></div>
+      <div class="fm-field"><label>Teacher</label><select id="fmTeacher"></select></div>
+      <div class="fm-field"><label>Day</label><select id="fmDay"></select></div>
+      <div class="fm-field"><label>Time</label><select id="fmSlot"></select></div>
+      <div class="fm-field"><label>Room</label><select id="fmRoom"></select></div>
+      <div class="fm-field"><label>Session</label><input id="fmSessionInput" placeholder="e.g. 2025-26"></div>
+    </div>
+
+    <div class="fm-actions">
+      <button class="btn-primary" onclick="saveRoutine()">Save Routine</button>
+      <button class="btn-sm" id="fmDeleteBtn" onclick="deleteRoutine()" style="display:none;">Delete</button>
+    </div>
+    <div id="fmModalMsg" class="fm-msg"></div>
+  </div>
+</div>
+
+<div id="fmBookModal" class="fm-modal hidden">
+  <div class="fm-modal-box">
+    <button class="fm-close" onclick="document.getElementById('fmBookModal').classList.add('hidden')">×</button>
+    <h3 style="margin:0 0 8px;">Book Room</h3>
+    <p id="fmBookMeta" style="font-size:.75rem;color:var(--text-muted);"></p>
+    <input type="hidden" id="fmBookDate"><input type="hidden" id="fmBookStart"><input type="hidden" id="fmBookEnd"><input type="hidden" id="fmBookRoom">
+    <div class="fm-field"><label>Purpose</label><input id="fmBookPurpose" placeholder="Extra class, meeting, viva, etc." required></div>
+    <div class="fm-form-grid" style="margin-top:10px;">
+      <div class="fm-field"><label>Course (optional)</label><input id="fmBookCourse" placeholder="MGT-4101"></div>
+      <div class="fm-field"><label>Session (optional)</label><input id="fmBookSession" placeholder="2022-23"></div>
+    </div>
+    <div class="fm-actions"><button class="btn-primary" onclick="submitBooking()">Confirm Booking</button></div>
+    <div id="fmBookMsg" class="fm-msg"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const FM = {
+  token(){ return localStorage.getItem('us_token') || ''; },
+  user(){ try{return JSON.parse(localStorage.getItem('us_user')||'null')}catch(e){return null} },
+  async api(url, options={}) {
+    const opts = {...options, headers:{...(options.headers||{}), 'Authorization':'Bearer '+FM.token()}};
+    const res = await fetch(url, opts);
+    const data = await res.json().catch(()=>({error:'Invalid server response'}));
+    if(!res.ok) throw new Error(data.error || 'Request failed');
+    return data;
+  }
+};
+
+let CATALOG=null, ROUTINES=[], currentEdit=null;
+
+function msg(id,text,ok=true){const e=document.getElementById(id);if(!e)return;e.textContent=text;e.className='fm-msg show '+(ok?'ok':'err');}
+function fillSelect(id, items, value='', textFn=x=>x){
+  const el=document.getElementById(id); if(!el)return;
+  el.innerHTML=items.map(x=>'<option value="'+String(valueOf(x)).replace(/"/g,'&quot;')+'">'+escapeHtml(textFn(x))+'</option>').join('');
+}
+function valueOf(x){return typeof x==='object'?x.code:x}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+function selectedLabel(sel,id){const o=document.querySelector('#'+id+' option:checked');return o?o.textContent:'';}
+
+async function boot(){
+  const u=FM.user();
+  if(!u || !FM.token() || !['teacher','admin'].includes(u.role)){location.href='/auth/login';return;}
+  try{
+    CATALOG=await FM.api('/faculty/api/catalog');
+    document.getElementById('fmRole').textContent=u.role==='admin'?'ADMIN':'FACULTY';
+    document.getElementById('fmRole').classList.remove('hidden');
+
+    const programs=[...new Set(CATALOG.batches.map(b=>b.program))];
+    document.getElementById('fmProgram').innerHTML=programs.map(x=>'<option>'+escapeHtml(x)+'</option>').join('');
+    renderYears();
+    renderSemesters();
+    renderSessions();
+    loadRoutine();
+    fillSelect('fmCourse',CATALOG.courses,'',c=>c.code+' — '+c.full_name);
+    fillSelect('fmTeacher',CATALOG.teachers,'',t=>t.code+' — '+t.full_name);
+    fillSelect('fmDay',CATALOG.days,'Sunday');
+    fillSelect('fmSlot',CATALOG.slots,'',s=>s.label);
+    fillSelect('fmRoom',CATALOG.rooms,'',r=>r);
+    fillSelect('fmExtraCourse',CATALOG.my_courses,'',c=>c.code+' — '+c.full_name);
+    fillSelect('fmCancelCourse',CATALOG.my_courses,'',c=>c.code+' — '+c.full_name);
+    fillSelect('fmExtraSlot',CATALOG.slots,'',s=>s.label);
+    fillSelect('fmExtraRoom',CATALOG.rooms,'','x=>x');
+  }catch(e){msg('fmMsg',e.message,false);}
+}
+function renderYears(){
+  const p=document.getElementById('fmProgram').value||'BBA';
+  const max=p==='BBA'?4:2;
+  document.getElementById('fmYear').innerHTML=Array.from({length:max},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'</option>').join('');
+}
+function renderSemesters(){document.getElementById('fmSemester').innerHTML='<option value="1">Semester 1</option><option value="2">Semester 2</option>'; }
+function renderSessions(){
+  const p=document.getElementById('fmProgram').value;
+  const y=+document.getElementById('fmYear').value;
+  const s=+document.getElementById('fmSemester').value;
+  const sessions=[...new Set(CATALOG.batches.filter(b=>b.program===p&&b.year===y&&b.semester===s).map(b=>b.session||''))];
+  document.getElementById('fmSession').innerHTML=sessions.map(x=>'<option value="'+escapeHtml(x)+'">'+escapeHtml(x||'No session')+'</option>').join('');
+}
+async function batchChanged(){renderYears();renderSessions();loadRoutine();}
+document.getElementById('fmProgram').addEventListener('change',batchChanged);
+document.getElementById('fmYear').addEventListener('change',()=>{renderSessions();loadRoutine();});
+document.getElementById('fmSemester').addEventListener('change',()=>{renderSessions();loadRoutine();});
+document.getElementById('fmSession').addEventListener('change',loadRoutine);
+
+function timeLabel(r){return FM.to12h?FM.to12h(r.time_start)+'–'+FM.to12h(r.time_end):r.time_start+'–'+r.time_end;}
+
+async function loadRoutine(){
+  if(!CATALOG)return;
+  const p=document.getElementById('fmProgram').value;
+  const y=document.getElementById('fmYear').value;
+  const s=document.getElementById('fmSemester').value;
+  const sess=document.getElementById('fmSession').value;
+  const data=await FM.api('/faculty/api/routines?'+new URLSearchParams({program:p,year:y,semester:s,session:sess}));
+  ROUTINES=data.data||[];
+  renderRoutine();
+}
+function renderRoutine(){
+  const slots=CATALOG.slots;
+  let html='<div class="fm-grid"><div class="fm-head">Day</div>'+slots.map(x=>'<div class="fm-head">'+x.label+'</div>').join('');
+  CATALOG.days.forEach(day=>{
+    html+='<div class="fm-day">'+day+'</div>';
+    slots.forEach(slot=>{
+      const rows=ROUTINES.filter(r=>r.day===day && r.time_start===slot.start && r.time_end===slot.end);
+      html+='<div class="fm-cell">';
+      if(rows.length){
+        rows.forEach(r=>{
+          html+='<div class="fm-card" onclick=\'openRoutineModal('+JSON.stringify(r).replace(/'/g,'&#39;')+')\'><b>'+escapeHtml(r.course_code)+'</b><span>'+escapeHtml(r.course_name||'')+'</span><span>'+escapeHtml(r.teacher_code||'')+' · Room '+escapeHtml(r.room_no||'')+'</span></div>';
+        });
+      }else{
+        html+='<div class="fm-empty" onclick=\'openNewRoutine(\''+day+'\',\''+slot.start+'\',\''+slot.end+'\')\'>＋ Add class</div>';
+      }
+      html+='</div>';
+    });
+  });
+  html+='</div>';
+  document.getElementById('fmRoutineGrid').innerHTML=html;
+}
+function fillModal(){
+  fillSelect('fmCourse',CATALOG.courses,'',c=>c.code+' — '+c.full_name);
+  fillSelect('fmTeacher',CATALOG.teachers,'',t=>t.code+' — '+t.full_name);
+  fillSelect('fmDay',CATALOG.days,'',x=>x);
+  fillSelect('fmSlot',CATALOG.slots,'',s=>s.label);
+  fillSelect('fmRoom',CATALOG.rooms,'',x=>x);
+}
+function setSlotValue(slotId,start,end){
+  const el=document.getElementById(slotId); if(!el)return;
+  const val=CATALOG.slots.find(s=>s.start===start&&s.end===end);
+  if(val)el.value=val.label;
+}
+function openRoutineModal(r){
+  currentEdit=r; fillModal();
+  document.getElementById('fmRoutineId').value=r.id||'';
+  document.getElementById('fmCourse').value=r.course_code||'';
+  document.getElementById('fmTeacher').value=r.teacher_code||'';
+  document.getElementById('fmDay').value=r.day||'Sunday';
+  setSlotValue('fmSlot',r.time_start,r.time_end);
+  document.getElementById('fmRoom').value=r.room_no||'101';
+  document.getElementById('fmSessionInput').value=r.session||'';
+  document.getElementById('fmDeleteBtn').style.display='';
+  document.getElementById('fmModalTitle').textContent='Edit Routine Slot';
+  document.getElementById('fmModalMeta').textContent=(r.program||'')+' · Year '+(r.course_year||'')+' · Sem '+(r.course_semester||'');
+  document.getElementById('fmModal').classList.remove('hidden');
+}
+function openNewRoutine(day,start,end){
+  currentEdit=null; fillModal();
+  document.getElementById('fmRoutineId').value='';
+  document.getElementById('fmDay').value=day;
+  setSlotValue('fmSlot',start,end);
+  document.getElementById('fmRoom').value=CATALOG.rooms[0];
+  document.getElementById('fmSessionInput').value=document.getElementById('fmSession').value||'';
+  document.getElementById('fmDeleteBtn').style.display='none';
+  document.getElementById('fmModalTitle').textContent='Add Routine Slot';
+  document.getElementById('fmModalMeta').textContent=document.getElementById('fmProgram').value+' · Year '+document.getElementById('fmYear').value+' · Sem '+document.getElementById('fmSemester').value;
+  document.getElementById('fmModal').classList.remove('hidden');
+}
+function closeRoutineModal(){document.getElementById('fmModal').classList.add('hidden');}
+async function saveRoutine(){
+  const slot=document.getElementById('fmSlot').value;
+  const s=CATALOG.slots.find(x=>x.label===slot);
+  const body={
+    routine_id:document.getElementById('fmRoutineId').value||null,
+    program:document.getElementById('fmProgram').value,
+    course_year:+document.getElementById('fmYear').value,
+    course_semester:+document.getElementById('fmSemester').value,
+    session:document.getElementById('fmSessionInput').value.trim()||null,
+    course_code:document.getElementById('fmCourse').value,
+    teacher_code:document.getElementById('fmTeacher').value,
+    day:document.getElementById('fmDay').value,
+    time_start:s.start,
+    time_end:s.end,
+    room_no:document.getElementById('fmRoom').value,
+    notify_batch:document.getElementById('fmNotify').checked
+  };
+  try{await FM.api('/faculty/api/routine-slot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});closeRoutineModal();await loadRoutine();msg('fmMsg','Routine saved successfully.');}
+  catch(e){msg('fmModalMsg',e.message,false);}
+}
+async function deleteRoutine(){
+  const id=document.getElementById('fmRoutineId').value;if(!id)return;
+  if(!confirm('Delete this routine slot?'))return;
+  try{await FM.api('/faculty/api/routine-slot/'+encodeURIComponent(id)+'?notify=1',{method:'DELETE'});closeRoutineModal();await loadRoutine();msg('fmMsg','Routine slot deleted.');}
+  catch(e){msg('fmModalMsg',e.message,false);}
+}
+function fmTab(name,btn){
+  document.querySelectorAll('.fm-tab').forEach(x=>x.classList.remove('active'));btn.classList.add('active');
+  document.querySelectorAll('.fm-panel').forEach(x=>x.classList.remove('active'));
+  document.getElementById('fm-'+name).classList.add('active');
+  if(name==='rooms'){document.getElementById('fmRoomDate').value=new Date().toISOString().slice(0,10);loadRooms();}
+  if(name==='changes')loadHistory();
+}
+function fmChangeTab(name,btn){
+  document.querySelectorAll('#fm-changes .fm-tab').forEach(x=>x.classList.remove('active'));btn.classList.add('active');
+  ['cancel','extra','history'].forEach(x=>document.getElementById('fm-change-'+x).style.display=x===name?'block':'none');
+  if(name==='history')loadHistory();
+}
+async function loadRooms(){
+  const date=document.getElementById('fmRoomDate').value;if(!date)return;
+  try{const d=await FM.api('/faculty/api/room-availability?date='+encodeURIComponent(date));renderRooms(d);await loadBookings();}
+  catch(e){msg('fmRoomMsg',e.message,false);}
+}
+function renderRooms(data){
+  let html='<div class="fm-room-grid">';
+  data.rooms.forEach(room=>{
+    html+='<div class="fm-room-card"><div class="fm-room-head"><span>Room '+escapeHtml(room.room_no)+'</span><span>'+room.free_count+'/'+data.rooms[0].slots.length+' free</span></div>';
+    room.slots.forEach(s=>{
+      html+='<div class="fm-slot"><span>'+escapeHtml(s.label)+'</span><span class="'+(s.free?'fm-free':'fm-busy')+'">'+(s.free?'✓ FREE': '× BUSY')+'</span>';
+      html+=(s.free?'<button onclick="openBooking('+JSON.stringify(data.date)+','+JSON.stringify(s.start)+','+JSON.stringify(s.end)+','+JSON.stringify(room.room_no)+')">Book</button>':'<span></span>')+'</div>';
+    });
+    html+='</div>';
+  });
+  document.getElementById('fmRoomGrid').innerHTML=html+'</div>';
+}
+function openBooking(date,start,end,room){
+  document.getElementById('fmBookDate').value=date;
+  document.getElementById('fmBookStart').value=start;
+  document.getElementById('fmBookEnd').value=end;
+  document.getElementById('fmBookRoom').value=room;
+  document.getElementById('fmBookPurpose').value='';
+  document.getElementById('fmBookCourse').value='';
+  document.getElementById('fmBookSession').value=document.getElementById('fmSession').value||'';
+  document.getElementById('fmBookMeta').textContent=room+' · '+date+' · '+start+'–'+end;
+  document.getElementById('fmBookModal').classList.remove('hidden');
+}
+async function submitBooking(){
+  const body={booking_date:document.getElementById('fmBookDate').value,room_no:document.getElementById('fmBookRoom').value,time_start:document.getElementById('fmBookStart').value,time_end:document.getElementById('fmBookEnd').value,purpose:document.getElementById('fmBookPurpose').value.trim(),course_code:document.getElementById('fmBookCourse').value.trim()||null,session:document.getElementById('fmBookSession').value.trim()||null};
+  try{await FM.api('/faculty/api/room-bookings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});document.getElementById('fmBookModal').classList.add('hidden');msg('fmRoomMsg','Room booked successfully.');await loadRooms();}
+  catch(e){msg('fmBookMsg',e.message,false);}
+}
+async function loadBookings(){
+  const d=await FM.api('/faculty/api/room-bookings?from='+encodeURIComponent(document.getElementById('fmRoomDate').value)+'&to='+encodeURIComponent(document.getElementById('fmRoomDate').value));
+  const items=d.data||[];
+  const mine=items.filter(x=>x.created_by===FM.user()?.id);
+  document.getElementById('fmBookings').innerHTML=mine.length?mine.map(x=>'<div class="fm-item"><div class="fm-item-title">'+escapeHtml(x.room_no)+' · '+escapeHtml(x.booking_date)+' · '+escapeHtml(x.time_start)+'–'+escapeHtml(x.time_end)+'</div><div class="fm-item-meta">'+escapeHtml(x.purpose||'')+'</div><div class="fm-actions"><button class="btn-sm" onclick="cancelBooking(\''+x.id+'\')">Cancel booking</button></div></div>').join(''):'<div style="color:var(--text-muted);font-size:.8rem">No active booking.</div>';
+}
+async function cancelBooking(id){
+  if(!confirm('Cancel this room booking?'))return;
+  try{await FM.api('/faculty/api/room-bookings/'+encodeURIComponent(id),{method:'DELETE'});msg('fmRoomMsg','Booking cancelled.');await loadRooms();}
+  catch(e){msg('fmRoomMsg',e.message,false);}
+}
+async function cancelClass(){
+  const body={course_code:document.getElementById('fmCancelCourse').value,change_date:document.getElementById('fmCancelDate').value,reason:document.getElementById('fmCancelReason').value.trim()};
+  try{await FM.api('/faculty/api/class-changes/cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});msg('fmMsg','Class cancelled and batch notified.');}
+  catch(e){msg('fmMsg',e.message,false);}
+}
+async function addExtra(){
+  const course=document.getElementById('fmExtraCourse').value, slot=CATALOG.slots.find(x=>x.label===document.getElementById('fmExtraSlot').value);
+  const body={course_code:course,change_date:document.getElementById('fmExtraDate').value,time_start:slot.start,time_end:slot.end,room_no:document.getElementById('fmExtraRoom').value,reason:document.getElementById('fmExtraReason').value.trim()};
+  try{await FM.api('/faculty/api/class-changes/extra',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});msg('fmMsg','Extra class added and batch notified.');}
+  catch(e){msg('fmMsg',e.message,false);}
+}
+async function loadHistory(){
+  try{
+    const d=await FM.api('/faculty/api/class-changes?from='+encodeURIComponent(new Date().toISOString().slice(0,10)));
+    const rows=d.data||[];
+    document.getElementById('fmHistory').innerHTML=rows.length?rows.map(x=>'<div class="fm-item"><div class="fm-item-title">'+escapeHtml(x.type||'change')+' · '+escapeHtml(x.course_code||'')+' · '+escapeHtml(x.change_date||'')+'</div><div class="fm-item-meta">'+escapeHtml(x.time_start||'')+'–'+escapeHtml(x.time_end||'')+' · Room '+escapeHtml(x.room_no||'')+'<br>'+escapeHtml(x.reason||'')+'</div></div>').join(''):'<div style="color:var(--text-muted);font-size:.8rem">No changes found.</div>';
+  }catch(e){msg('fmMsg',e.message,false);}
+}
+function closeEsc(e){if(e.key==='Escape'){document.getElementById('fmModal').classList.add('hidden');document.getElementById('fmBookModal').classList.add('hidden');}}
+document.addEventListener('keydown',closeEsc);
+boot();
+</script>
+{% endblock %}
