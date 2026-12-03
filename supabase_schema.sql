@@ -290,3 +290,69 @@ create policy "Service role manages sent_push_alerts"
     on public.sent_push_alerts for all using (true);
 
 create index if not exists idx_sent_push_key on public.sent_push_alerts(alert_key);
+
+-- ── Faculty Management Center ─────────────────────────────────
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.profiles'::regclass
+      AND conname = 'profiles_role_check'
+  ) THEN
+    ALTER TABLE public.profiles DROP CONSTRAINT profiles_role_check;
+  END IF;
+EXCEPTION WHEN undefined_table THEN
+  NULL;
+END $$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.profiles'::regclass
+      AND conname = 'profiles_role_check'
+  ) THEN
+    ALTER TABLE public.profiles
+      ADD CONSTRAINT profiles_role_check
+      CHECK (role IN ('admin','teacher','cr','student'));
+  END IF;
+END $$;
+
+CREATE TABLE IF NOT EXISTS public.room_bookings (
+    id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    booking_date    date NOT NULL,
+    room_no         text NOT NULL,
+    time_start      text NOT NULL,
+    time_end        text NOT NULL,
+    purpose         text NOT NULL,
+    course_code     text,
+    program         text,
+    target_year     int,
+    target_semester int,
+    session         text,
+    created_by      uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+    created_by_name  text NOT NULL,
+    status          text NOT NULL DEFAULT 'active'
+                    CHECK (status IN ('active','cancelled')),
+    created_at      timestamptz DEFAULT now(),
+    cancelled_at    timestamptz
+);
+
+ALTER TABLE public.room_bookings ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Service role manages room_bookings" ON public.room_bookings;
+CREATE POLICY "Service role manages room_bookings"
+    ON public.room_bookings FOR ALL
+    USING (true);
+
+CREATE INDEX IF NOT EXISTS idx_room_bookings_date_room
+    ON public.room_bookings(booking_date, room_no);
+
+CREATE INDEX IF NOT EXISTS idx_room_bookings_status
+    ON public.room_bookings(status);
+
+CREATE INDEX IF NOT EXISTS idx_room_bookings_creator
+    ON public.room_bookings(created_by);
+
+CREATE INDEX IF NOT EXISTS idx_routines_batch_day_slot
+    ON public.routines(program, course_year, course_semester, session, day, time_start);
