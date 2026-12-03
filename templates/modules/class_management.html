@@ -197,6 +197,22 @@
 {% endblock %}
 
 {% block extra_js %}
+<script id="classmanagement-auth-fetch">
+(function(){
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = function(input, init){
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    if (url.includes('/classmanagement/')) {
+      const headers = new Headers((init && init.headers) || {});
+      const token = localStorage.getItem('us_token') || '';
+      if (token) headers.set('Authorization', 'Bearer ' + token);
+      init = Object.assign({}, init || {}, {headers});
+    }
+    return nativeFetch(input, init);
+  };
+})();
+</script>
+
 <script>
 var _user=null,_courses=[],_slots=[],_history=[],_hFilter='all';
 
