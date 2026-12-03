@@ -463,6 +463,13 @@ def upsert_routine():
             if not existing:
                 return jsonify({"error": "Routine slot not found"}), 404
 
+        teacher_code_current = current_teacher_code(profile)
+        if not is_admin(profile):
+            if existing and existing.get("teacher_code") != teacher_code_current:
+                return jsonify({"error": "You can only edit your own assigned routine slots."}), 403
+            if teacher_code != teacher_code_current:
+                return jsonify({"error": "You can only assign your own faculty code."}), 403
+
         batch_conflict = _batch_time_conflict(
             sb, program, year, semester, day, start, end, routine_id
         )
