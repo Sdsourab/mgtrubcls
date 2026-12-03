@@ -61,3 +61,11 @@ CREATE INDEX IF NOT EXISTS idx_room_bookings_creator
 CREATE INDEX IF NOT EXISTS idx_routines_batch_day_slot
   ON public.routines(program, course_year, course_semester, session, day, time_start);
 
+
+
+-- 4) Exact class-change targeting: one cancellation/extra record belongs to one routine slot.
+ALTER TABLE public.class_changes
+  ADD COLUMN IF NOT EXISTS routine_id uuid REFERENCES public.routines(id) ON DELETE SET NULL;
+
+CREATE INDEX IF NOT EXISTS idx_class_changes_routine_date
+  ON public.class_changes(routine_id, change_date);
