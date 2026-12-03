@@ -211,7 +211,7 @@ async function boot(){
     fillSelect('fmExtraCourse',CATALOG.my_courses,'',c=>c.code+' — '+c.full_name);
     fillSelect('fmCancelCourse',CATALOG.my_courses,'',c=>c.code+' — '+c.full_name);
     fillSelect('fmExtraSlot',CATALOG.slots,'',s=>s.label);
-    fillSelect('fmExtraRoom',CATALOG.rooms,'','x=>x');
+    fillSelect('fmExtraRoom',CATALOG.rooms,'',x=>x);
   }catch(e){msg('fmMsg',e.message,false);}
 }
 function renderYears(){
