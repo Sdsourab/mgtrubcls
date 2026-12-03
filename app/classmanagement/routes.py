@@ -13,6 +13,7 @@ Route order: static sub-paths BEFORE /<change_id>
 
 from flask import Blueprint, jsonify, request, render_template
 from core.supabase_client import get_supabase_admin
+from core.authz import require_profile
 from datetime import date as _date
 
 classmanagement_bp = Blueprint('classmanagement', __name__)
