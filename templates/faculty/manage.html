@@ -208,8 +208,8 @@ async function boot(){
     fillSelect('fmDay',CATALOG.days,'Sunday');
     fillSelect('fmSlot',CATALOG.slots,'',s=>s.label);
     fillSelect('fmRoom',CATALOG.rooms,'',r=>r);
-    fillSelect('fmExtraCourse',CATALOG.my_courses,'',c=>c.code+' — '+c.full_name);
-    fillSelect('fmCancelCourse',CATALOG.my_courses,'',c=>c.code+' — '+c.full_name);
+    fillSelect('fmExtraCourse',CATALOG.my_slots,'',r=>r.label);
+    fillSelect('fmCancelCourse',CATALOG.my_slots,'',r=>r.label);
     fillSelect('fmExtraSlot',CATALOG.slots,'',s=>s.label);
     fillSelect('fmExtraRoom',CATALOG.rooms,'',x=>x);
   }catch(e){msg('fmMsg',e.message,false);}
@@ -388,13 +388,13 @@ async function cancelBooking(id){
   catch(e){msg('fmRoomMsg',e.message,false);}
 }
 async function cancelClass(){
-  const body={course_code:document.getElementById('fmCancelCourse').value,change_date:document.getElementById('fmCancelDate').value,reason:document.getElementById('fmCancelReason').value.trim()};
+  const body={routine_id:document.getElementById('fmCancelCourse').value,change_date:document.getElementById('fmCancelDate').value,reason:document.getElementById('fmCancelReason').value.trim()};
   try{await FM.api('/faculty/api/class-changes/cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});msg('fmMsg','Class cancelled and batch notified.');}
   catch(e){msg('fmMsg',e.message,false);}
 }
 async function addExtra(){
-  const course=document.getElementById('fmExtraCourse').value, slot=CATALOG.slots.find(x=>x.label===document.getElementById('fmExtraSlot').value);
-  const body={course_code:course,change_date:document.getElementById('fmExtraDate').value,time_start:slot.start,time_end:slot.end,room_no:document.getElementById('fmExtraRoom').value,reason:document.getElementById('fmExtraReason').value.trim()};
+  const routineId=document.getElementById('fmExtraCourse').value, slot=CATALOG.slots.find(x=>x.label===document.getElementById('fmExtraSlot').value);
+  const body={routine_id:routineId,change_date:document.getElementById('fmExtraDate').value,time_start:slot.start,time_end:slot.end,room_no:document.getElementById('fmExtraRoom').value,reason:document.getElementById('fmExtraReason').value.trim()};
   try{await FM.api('/faculty/api/class-changes/extra',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});msg('fmMsg','Extra class added and batch notified.');}
   catch(e){msg('fmMsg',e.message,false);}
 }
