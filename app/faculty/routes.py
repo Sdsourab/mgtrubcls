@@ -216,23 +216,16 @@ def _teacher_time_conflict(sb, teacher_code, day, start, end, exclude_id=None):
 
 
 def _active_booking_conflict(sb, booking_date, room, start, end, exclude_id=None):
-    try:
-        rows = (
-            sb.table("room_bookings")
-            .select("id,time_start,time_end,room_no,status")
-            .eq("booking_date", booking_date)
-            .eq("room_no", room)
-            .eq("status", "active")
-            .execute()
-            .data
-            or []
-        )
-    except Exception as exc:
-        raise RuntimeError(
-            "Room booking storage is not installed. Run "
-            "supabase_migrations/2026-12-03_FACULTY_MANAGEMENT.sql once in Supabase."
-        ) from exc
-
+    rows = (
+        sb.table("class_changes")
+        .select("id,type,change_date,time_start,time_end,room_no,reason,created_by,created_by_name")
+        .eq("type", "room_booking")
+        .eq("change_date", booking_date)
+        .eq("room_no", room)
+        .execute()
+        .data
+        or []
+    )
     for row in rows:
         if exclude_id and row.get("id") == exclude_id:
             continue
@@ -259,37 +252,39 @@ def _extra_change_conflict(sb, booking_date, room, start, end):
     return None
 
 
-def _cancelled_routine_ids(sb, booking_date):
-    rows = (
+def _cancelled_rows(sb, booking_date):
+    return (
         sb.table("class_changes")
-        .select("routine_id,type")
+        .select("course_code,teacher_code,program,target_year,target_semester,change_date,time_start,time_end,room_no,type")
         .eq("change_date", booking_date)
         .eq("type", "cancel")
         .execute()
         .data
         or []
     )
-    return {r.get("routine_id") for r in rows if r.get("routine_id")}
 
 
-def _cancelled_course_codes(sb, booking_date):
-    rows = (
-        sb.table("class_changes")
-        .select("course_code,target_year,target_semester,type")
-        .eq("change_date", booking_date)
-        .eq("type", "cancel")
-        .execute()
-        .data
-        or []
-    )
-    return {
-        (
-            r.get("course_code"),
-            int(r.get("target_year") or 0),
-            int(r.get("target_semester") or 0),
-        )
-        for r in rows
-    }
+def _is_cancelled_routine(row, cancelled_rows):
+    for change in cancelled_rows:
+        if (
+            change.get("course_code") == row.get("course_code")
+            and int(change.get("target_year") or 0) == int(row.get("course_year") or 0)
+            and int(change.get("target_semester") or 0) == int(row.get("course_semester") or 0)
+            and (
+                not change.get("time_start")
+                or (
+                    change.get("time_start") == row.get("time_start")
+                    and change.get("time_end") == row.get("time_end")
+                    and change.get("room_no") == row.get("room_no")
+                )
+            )
+            and (
+                not change.get("teacher_code")
+                or change.get("teacher_code") == row.get("teacher_code")
+            )
+        ):
+            return True
+    return False
 
 
 @faculty_bp.route("/manage")
@@ -581,29 +576,21 @@ def room_availability():
 
     day = _weekday(date_str)
     sb = _sb()
-    cancelled_ids = _cancelled_routine_ids(sb, date_str)
-    cancelled = _cancelled_course_codes(sb, date_str)
+    cancelled_rows = _cancelled_rows(sb, date_str)
 
     routines = sb.table("routines").select(
         "id,room_no,time_start,time_end,course_code,program,course_year,course_semester,day"
     ).eq("day", day).execute().data or []
 
-    try:
-        bookings = (
-            sb.table("room_bookings")
-            .select("*")
-            .eq("booking_date", date_str)
-            .eq("status", "active")
-            .execute()
-            .data
-            or []
-        )
-    except Exception as exc:
-        return jsonify({
-            "success": False,
-            "error": "Room booking storage is not installed. Run "
-                     "supabase_migrations/2026-12-03_FACULTY_MANAGEMENT.sql once."
-        }), 503
+    bookings = (
+        sb.table("class_changes")
+        .select("*")
+        .eq("type", "room_booking")
+        .eq("change_date", date_str)
+        .execute()
+        .data
+        or []
+    )
 
     try:
         extras = (
@@ -626,14 +613,7 @@ def room_availability():
             for row in routines:
                 if row.get("room_no") != room or row.get("day") != day:
                     continue
-                if row.get("id") in cancelled_ids:
-                    continue
-                key = (
-                    row.get("course_code"),
-                    int(row.get("course_year") or 0),
-                    int(row.get("course_semester") or 0),
-                )
-                if key in cancelled:
+                if _is_cancelled_routine(row, cancelled_rows):
                     continue
                 if _overlaps(slot["start"], slot["end"], row.get("time_start", ""), row.get("time_end", "")):
                     busy = {
@@ -696,12 +676,17 @@ def list_bookings():
     start = request.args.get("from", "").strip()
     end = request.args.get("to", "").strip()
     sb = _sb()
-    q = sb.table("room_bookings").select("*").eq("status", "active")
+    q = sb.table("class_changes").select("*").eq("type", "room_booking")
     if start:
-        q = q.gte("booking_date", start)
+        q = q.gte("change_date", start)
     if end:
-        q = q.lte("booking_date", end)
-    rows = q.order("booking_date").order("time_start").execute().data or []
+        q = q.lte("change_date", end)
+    rows = q.order("change_date").order("time_start").execute().data or []
+
+    for row in rows:
+        row["booking_date"] = row.get("change_date")
+        row["purpose"] = row.get("reason") or ""
+        row["status"] = "active"
     return jsonify({"success": True, "data": rows})
 
 
@@ -720,7 +705,6 @@ def create_booking():
     program = str(data.get("program") or "").strip() or None
     year = data.get("year")
     semester = data.get("semester")
-    session = str(data.get("session") or "").strip() or None
     course_code = str(data.get("course_code") or "").strip().upper() or None
 
     if not date_str or room not in ROOMS or not purpose:
@@ -744,17 +728,16 @@ def create_booking():
 
         routine_rows = (
             sb.table("routines")
-            .select("room_no,time_start,time_end,course_code,program,course_year,course_semester")
+            .select("id,room_no,time_start,time_end,course_code,teacher_code,program,course_year,course_semester")
             .eq("day", _weekday(date_str))
             .eq("room_no", room)
             .execute()
             .data
             or []
         )
-        cancelled = _cancelled_course_codes(sb, date_str)
+        cancelled_rows = _cancelled_rows(sb, date_str)
         for row in routine_rows:
-            key = (row.get("course_code"), int(row.get("course_year") or 0), int(row.get("course_semester") or 0))
-            if key in cancelled:
+            if _is_cancelled_routine(row, cancelled_rows):
                 continue
             if _overlaps(start, end, row.get("time_start", ""), row.get("time_end", "")):
                 return jsonify({"error": "This room is occupied by a regular class at that time."}), 409
@@ -764,26 +747,26 @@ def create_booking():
             return jsonify({"error": "This room already has an extra class at that time."}), 409
 
         payload = {
-            "booking_date": date_str,
-            "room_no": room,
-            "time_start": start,
-            "time_end": end,
-            "purpose": purpose,
+            "type": "room_booking",
             "course_code": course_code,
             "program": program,
             "target_year": year,
             "target_semester": semester,
-            "session": session,
+            "change_date": date_str,
+            "time_start": start,
+            "time_end": end,
+            "room_no": room,
+            "reason": purpose,
             "created_by": profile["_auth_user_id"],
             "created_by_name": profile.get("full_name") or "Faculty",
-            "status": "active",
         }
+        resp = sb.table("class_changes").insert(payload).execute()
+        row = resp.data[0] if resp.data else payload
+        row["booking_date"] = date_str
+        row["purpose"] = purpose
+        row["status"] = "active"
+        return jsonify({"success": True, "data": row}), 201
 
-        resp = sb.table("room_bookings").insert(payload).execute()
-        return jsonify({"success": True, "data": resp.data[0] if resp.data else payload}), 201
-
-    except RuntimeError as exc:
-        return jsonify({"success": False, "error": str(exc)}), 503
     except Exception as exc:
         return jsonify({"success": False, "error": str(exc)}), 500
 
@@ -796,17 +779,22 @@ def delete_booking(booking_id):
 
     sb = _sb()
     try:
-        row = sb.table("room_bookings").select("*").eq("id", booking_id).single().execute().data
+        row = (
+            sb.table("class_changes")
+            .select("*")
+            .eq("id", booking_id)
+            .eq("type", "room_booking")
+            .single()
+            .execute()
+            .data
+        )
         if not row:
             return jsonify({"error": "Booking not found"}), 404
 
         if not is_admin(profile) and row.get("created_by") != profile["_auth_user_id"]:
             return jsonify({"error": "You can only cancel your own booking."}), 403
 
-        sb.table("room_bookings").update({
-            "status": "cancelled",
-            "cancelled_at": datetime.utcnow().isoformat(),
-        }).eq("id", booking_id).execute()
+        sb.table("class_changes").delete().eq("id", booking_id).execute()
         return jsonify({"success": True})
     except Exception as exc:
         return jsonify({"success": False, "error": str(exc)}), 500
@@ -862,7 +850,6 @@ def cancel_class():
 
     payload = {
         "type": "cancel",
-        "routine_id": routine_id,
         "course_code": routine.get("course_code"),
         "teacher_code": routine.get("teacher_code"),
         "program": routine.get("program") or "BBA",
@@ -880,8 +867,13 @@ def cancel_class():
     try:
         duplicate = (
             sb.table("class_changes").select("id")
-            .eq("type", "cancel").eq("routine_id", routine_id)
-            .eq("change_date", change_date).limit(1).execute().data or []
+            .eq("type", "cancel")
+            .eq("course_code", routine.get("course_code"))
+            .eq("change_date", change_date)
+            .eq("time_start", routine.get("time_start"))
+            .eq("time_end", routine.get("time_end"))
+            .eq("room_no", routine.get("room_no"))
+            .limit(1).execute().data or []
         )
         if duplicate:
             return jsonify({"error": "This exact class is already cancelled for that date."}), 409
@@ -898,14 +890,6 @@ def cancel_class():
         )
         return jsonify({"success": True, "data": resp.data}), 201
     except Exception as exc:
-        if "routine_id" in str(exc).lower():
-            fallback = dict(payload)
-            fallback.pop("routine_id", None)
-            try:
-                resp = sb.table("class_changes").insert(fallback).execute()
-                return jsonify({"success": True, "migration_required": True, "data": resp.data}), 201
-            except Exception:
-                pass
         return jsonify({"success": False, "error": str(exc)}), 500
 
 
@@ -951,13 +935,9 @@ def extra_class():
             .eq("day", _weekday(date_str)).eq("room_no", room)
             .execute().data or []
         )
-        cancelled_ids = _cancelled_routine_ids(sb, date_str)
-        cancelled = _cancelled_course_codes(sb, date_str)
+        cancelled_rows = _cancelled_rows(sb, date_str)
         for row in routine_rows:
-            if row.get("id") in cancelled_ids:
-                continue
-            key = (row.get("course_code"), int(row.get("course_year") or 0), int(row.get("course_semester") or 0))
-            if key in cancelled:
+            if _is_cancelled_routine(row, cancelled_rows):
                 continue
             if _overlaps(start, end, row.get("time_start", ""), row.get("time_end", "")):
                 return jsonify({"error": "Room is occupied by a regular class."}), 409
@@ -968,7 +948,6 @@ def extra_class():
 
         payload = {
             "type": "extra",
-            "routine_id": routine_id,
             "course_code": source.get("course_code"),
             "teacher_code": source.get("teacher_code"),
             "program": source.get("program") or "BBA",
@@ -983,14 +962,7 @@ def extra_class():
             "created_by_name": profile.get("full_name") or "Faculty",
         }
 
-        try:
-            resp = sb.table("class_changes").insert(payload).execute()
-        except Exception as exc:
-            if "routine_id" not in str(exc).lower():
-                raise
-            fallback = dict(payload)
-            fallback.pop("routine_id", None)
-            resp = sb.table("class_changes").insert(fallback).execute()
+        resp = sb.table("class_changes").insert(payload).execute()
 
         _batch_notice(
             sb, profile, "Extra Class Added",
