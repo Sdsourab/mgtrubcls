@@ -53,35 +53,41 @@ def _with_12h(rows):
 
 def _ensure_final_routine_seeded(sb) -> None:
     """
-    Self-heal an empty routine database using the canonical 22 Nov 2026 data.
-    Runs only when routines is completely empty and never overwrites existing rows.
+    Self-heal the routines table to the canonical 55-row 22 Nov 2026 dataset.
+    This only changes the database when the routine count is not exactly 55.
     """
-    try:
-        existing = sb.table('routines').select('id', count='exact').limit(1).execute()
-        if getattr(existing, 'count', None):
-            return
-    except Exception:
-        rows = sb.table('routines').select('id').limit(1).execute().data or []
-        if rows:
-            return
-
     from core.excel_parser import get_seed_routines, get_seed_mappings
+
+    try:
+        current = sb.table('routines').select('id').limit(100).execute().data or []
+    except Exception as exc:
+        raise RuntimeError(f'Could not inspect routines table: {exc}')
+
+    if len(current) == 55:
+        return
+
     routines = get_seed_routines()
     mappings = get_seed_mappings()
     if len(routines) != 55:
         raise RuntimeError(f'Canonical routine must contain 55 entries; got {len(routines)}')
 
-    try:
-        sb.table('mappings').delete().neq('code', '__never__').execute()
-        for i in range(0, len(mappings), 20):
-            sb.table('mappings').insert(mappings[i:i+20]).execute()
-        for i in range(0, len(routines), 20):
-            sb.table('routines').insert(routines[i:i+20]).execute()
-    except Exception:
-        rows = sb.table('routines').select('id').limit(1).execute().data or []
-        if not rows:
-            raise
+    # Remove any partial/old routine rows first, then upsert the canonical mappings
+    # and insert the canonical routine. Unnamed course titles remain the course code.
+    sb.table('routines').delete().neq(
+        'id', '00000000-0000-0000-0000-000000000000'
+    ).execute()
 
+    for i in range(0, len(mappings), 20):
+        sb.table('mappings').upsert(
+            mappings[i:i+20], on_conflict='code'
+        ).execute()
+
+    for i in range(0, len(routines), 20):
+        sb.table('routines').insert(routines[i:i+20]).execute()
+
+    verify = sb.table('routines').select('id').limit(100).execute().data or []
+    if len(verify) != 55:
+        raise RuntimeError(f'Routine seed verification failed: expected 55, found {len(verify)}')
 def _apply_filters(q, program: str, year: str, semester: str):
     """Apply canonical program/year/semester filters."""
     if program:
