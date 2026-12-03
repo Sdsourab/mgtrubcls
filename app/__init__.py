@@ -43,6 +43,7 @@ def create_app(config_name: str = None):
     from app.bus.routes             import bus_bp
     from app.holidays.routes        import holidays_bp
     from app.cr.routes              import cr_bp          # FIX: was missing
+    from app.faculty.routes          import faculty_bp
 
     # ── Blueprint registration ────────────────────────────────
     app.register_blueprint(auth_bp,             url_prefix='/auth')
@@ -60,6 +61,7 @@ def create_app(config_name: str = None):
     app.register_blueprint(bus_bp,              url_prefix='/bus')
     app.register_blueprint(holidays_bp,         url_prefix='/holidays')
     app.register_blueprint(cr_bp,               url_prefix='/cr')  # FIX: was missing
+    app.register_blueprint(faculty_bp,          url_prefix='/faculty')
 
     # ── Core routes ───────────────────────────────────────────
 
