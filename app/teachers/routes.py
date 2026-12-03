@@ -13,6 +13,7 @@ Teacher portal:
 from flask import Blueprint, jsonify, request, render_template
 from core.supabase_client import get_supabase_admin
 from core.excel_parser import COURSE_META
+from core.authz import current_teacher_code, is_admin, require_profile
 from datetime import date as _date
 
 teachers_bp = Blueprint('teachers', __name__)
