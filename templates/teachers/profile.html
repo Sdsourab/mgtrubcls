@@ -203,14 +203,41 @@ document.addEventListener("DOMContentLoaded",async()=>{
   renderShell({base:{full_name:user.full_name||user.email||"Faculty Member",email:user.email||""},profile:{},stats:{}});
 
   try{
-    const res=await fetch("/teachers/api/profile",{headers:{"Authorization":"Bearer "+token(),"Cache-Control":"no-cache"}});
-    const data=await res.json();
-    if(!res.ok||!data.success) throw new Error(data.error||("Request failed: "+res.status));
+    const nativeFetch = window.__unisyncNativeFetch || window.fetch.bind(window);
+    let res = await nativeFetch("/teachers/api/profile",{
+      headers:{"Authorization":"Bearer "+token(),"Cache-Control":"no-cache"},
+      cache:"no-store"
+    });
+    let data=await res.json().catch(()=>({}));
+
+    // Explicit one-time refresh/retry. Never redirect Faculty Profile to Login
+    // or Dashboard just because the access token is stale.
+    if(res.status===401 && UniSync.refreshSession){
+      const refreshed=await UniSync.refreshSession();
+      if(refreshed){
+        res=await nativeFetch("/teachers/api/profile",{
+          headers:{"Authorization":"Bearer "+localStorage.getItem("us_token"),"Cache-Control":"no-cache"},
+          cache:"no-store"
+        });
+        data=await res.json().catch(()=>({}));
+      }
+    }
+
+    if(!res.ok||!data.success) throw new Error(
+      data.error || (res.status===401
+        ? "Faculty session expired. Please sign in again."
+        : "Request failed: "+res.status)
+    );
+
     facultyData=data;
     renderFaculty(data);
   }catch(err){
-    console.warn("[Faculty Profile] authenticated API unavailable, using routine fallback:",err);
+    console.warn("[Faculty Profile] authenticated API unavailable; using local/routine fallback:",err);
     await loadRoutineFallback(user);
+    const note=document.getElementById("overview");
+    if(note && !facultyData?.stats?.classes_per_week){
+      note.innerHTML='<strong>Faculty data could not be verified right now.</strong><br><span style="font-size:.71rem;color:var(--text-muted)">The page will stay here. Sign in again only if the session is actually expired.</span>';
+    }
   }
 });
 
