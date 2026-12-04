@@ -97,7 +97,7 @@ async function syncProfileFromDB() {
   if (!user || !user.id) return;
 
   try {
-    const res  = await fetch(`/auth/api/profile?user_id=${user.id}`);
+    const res  = await fetch('/auth/api/profile', { headers: { Authorization: `Bearer ${localStorage.getItem('us_token') || ''}` } });
     const data = await res.json();
     if (data.success && data.data) {
       const profile = data.data;
