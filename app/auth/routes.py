@@ -58,10 +58,11 @@ def api_login():
 
         role = profile.get('role') or 'student'
 
-        return jsonify({
+        refresh_token = getattr(sess, 'refresh_token', None)
+        response = jsonify({
             'success': True,
             'access_token': sess.access_token,
-            'refresh_token': getattr(sess, 'refresh_token', None),
+            'refresh_token': refresh_token,
             'expires_at': getattr(sess, 'expires_at', None),
             'user': {
                 'id': user.id,
@@ -80,6 +81,13 @@ def api_login():
                 ),
             },
         })
+        if refresh_token:
+            response.set_cookie(
+                'unisync_refresh_token', refresh_token,
+                httponly=True, secure=True, samesite='Lax',
+                max_age=60 * 60 * 24 * 30, path='/auth/'
+            )
+        return response
     except Exception as e:
         msg = str(e)
         if 'Invalid login credentials' in msg:
@@ -92,8 +100,10 @@ def api_login():
 @auth_bp.route('/api/refresh', methods=['POST'])
 def api_refresh():
     """Refresh an expired access token using the stored Supabase refresh token."""
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
     refresh_token = str(data.get('refresh_token') or '').strip()
+    if not refresh_token:
+        refresh_token = str(request.cookies.get('unisync_refresh_token') or '').strip()
     if not refresh_token:
         return jsonify({'error': 'Refresh token required'}), 401
 
@@ -113,10 +123,11 @@ def api_refresh():
             pass
 
         role = profile.get('role') or 'student'
-        return jsonify({
+        rotated_refresh = getattr(sess, 'refresh_token', None) or refresh_token
+        response = jsonify({
             'success': True,
             'access_token': sess.access_token,
-            'refresh_token': getattr(sess, 'refresh_token', None) or refresh_token,
+            'refresh_token': rotated_refresh,
             'expires_at': getattr(sess, 'expires_at', None),
             'user': {
                 'id': user.id,
@@ -135,6 +146,12 @@ def api_refresh():
                 ),
             },
         })
+        response.set_cookie(
+            'unisync_refresh_token', rotated_refresh,
+            httponly=True, secure=True, samesite='Lax',
+            max_age=60 * 60 * 24 * 30, path='/auth/'
+        )
+        return response
     except Exception as e:
         current_app.logger.warning(f'[Auth] Session refresh failed: {e}')
         return jsonify({'error': 'Session expired. Please sign in again.'}), 401
@@ -504,7 +521,9 @@ def api_logout():
         get_supabase().auth.sign_out()
     except Exception:
         pass
-    return jsonify({'success': True})
+    response = jsonify({'success': True})
+    response.delete_cookie('unisync_refresh_token', path='/auth/')
+    return response
 
 
 # ── Admin Bypass (Code-based access) ──────────────────────────
