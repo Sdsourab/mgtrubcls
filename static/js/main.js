@@ -62,6 +62,19 @@ const UniSync = (() => {
       if (el) el.textContent = initial;
     });
 
+    // Role-specific navigation
+    const isTeacher = user.role === 'teacher';
+    const isStudentRole = user.role === 'student' || user.role === 'cr';
+    document.querySelectorAll('.teacher-only').forEach(el => {
+      el.classList.toggle('hidden', !isTeacher);
+    });
+    document.querySelectorAll('.student-only').forEach(el => {
+      el.classList.toggle('hidden', !isStudentRole);
+    });
+    document.querySelectorAll('.faculty-only').forEach(el => {
+      el.classList.toggle('hidden', !(isTeacher || user.role === 'admin'));
+    });
+
     // Show admin nav
     if (user.role === 'admin') {
       document.querySelectorAll('.admin-only').forEach(el => {
