@@ -94,6 +94,7 @@
     <div class="fm-tabs" style="margin-top:0;">
       <button class="fm-tab active" onclick="fmChangeTab('cancel',this)">❌ Cancel Class</button>
       <button class="fm-tab" onclick="fmChangeTab('extra',this)">➕ Extra Class</button>
+      <button class="fm-tab" onclick="fmChangeTab('update',this)">🔄 Change Class</button>
       <button class="fm-tab" onclick="fmChangeTab('history',this)">📋 History</button>
     </div>
 
@@ -115,6 +116,15 @@
       </div>
       <div class="fm-field" style="margin-top:10px;"><label>Reason / Note</label><input id="fmExtraReason" placeholder="Reason (optional)"></div>
       <div class="fm-actions"><button class="btn-primary" onclick="addExtra()">Add Extra Class</button></div>
+    </div>
+
+    <div id="fm-change-update" style="display:none;">
+      <div style="margin-bottom:12px;">
+        <h3 style="margin:0 0 4px;">🔄 Change Class</h3>
+        <div style="font-size:.76rem;color:var(--text-muted);">Move one assigned class to another day, time or room. The affected batch is notified automatically.</div>
+      </div>
+      <div id="fmUpdateMsg" class="fm-msg"></div>
+      <div id="fmUpdateSlots" class="fm-list"></div>
     </div>
 
     <div id="fm-change-history" style="display:none;">
@@ -144,6 +154,23 @@
       <button class="btn-sm" id="fmDeleteBtn" onclick="deleteRoutine()" style="display:none;">Delete</button>
     </div>
     <div id="fmModalMsg" class="fm-msg"></div>
+  </div>
+</div>
+
+<div id="fmUpdateModal" class="fm-modal hidden">
+  <div class="fm-modal-box">
+    <button class="fm-close" onclick="document.getElementById('fmUpdateModal').classList.add('hidden')">×</button>
+    <h3 style="margin:0 0 8px;">🔄 Change Class</h3>
+    <p id="fmUpdateMeta" style="font-size:.75rem;color:var(--text-muted);"></p>
+    <input type="hidden" id="fmUpdateId">
+    <div class="fm-form-grid">
+      <div class="fm-field"><label>Day</label><select id="fmUpdateDay"></select></div>
+      <div class="fm-field"><label>Time</label><select id="fmUpdateTime"></select></div>
+      <div class="fm-field"><label>Room</label><select id="fmUpdateRoom"></select></div>
+      <div class="fm-field"><label>Reason</label><input id="fmUpdateReason" placeholder="Optional"></div>
+    </div>
+    <div class="fm-actions"><button class="btn-primary" onclick="submitSlotChange()">Save & Notify</button></div>
+    <div id="fmUpdateModalMsg" class="fm-msg"></div>
   </div>
 </div>
 
@@ -270,7 +297,13 @@ async function boot(){
     fillSelect('fmCancelCourse',CATALOG.my_slots,'',r=>r.label);
     fillSelect('fmExtraSlot',CATALOG.slots,'',s=>s.label);
     fillSelect('fmExtraRoom',CATALOG.rooms,'',x=>x);
-  }catch(e){msg('fmMsg',e.message,false);}
+  }catch(e){
+    if(String(e.message||'').toLowerCase().includes('session expired')){
+      showFacultySessionRecovery();
+    }else{
+      msg('fmMsg',e.message,false);
+    }
+  }
 }
 function renderYears(){
   const p=document.getElementById('fmProgram').value||'BBA';
@@ -397,9 +430,13 @@ function fmTab(name,btn){
   if(name==='changes')loadHistory();
 }
 function fmChangeTab(name,btn){
-  document.querySelectorAll('#fm-changes .fm-tab').forEach(x=>x.classList.remove('active'));btn.classList.add('active');
-  ['cancel','extra','history'].forEach(x=>document.getElementById('fm-change-'+x).style.display=x===name?'block':'none');
+  document.querySelectorAll('#fm-changes .fm-tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('#fm-changes > div[id^="fm-change-"]').forEach(x=>x.style.display='none');
+  if(btn)btn.classList.add('active');
+  const panel=document.getElementById('fm-change-'+name);
+  if(panel)panel.style.display='block';
   if(name==='history')loadHistory();
+  if(name==='update')loadUpdateSlots();
 }
 async function loadRooms(){
   const date=document.getElementById('fmRoomDate').value;if(!date)return;
@@ -463,7 +500,57 @@ async function loadHistory(){
     document.getElementById('fmHistory').innerHTML=rows.length?rows.map(x=>'<div class="fm-item"><div class="fm-item-title">'+escapeHtml(x.type||'change')+' · '+escapeHtml(x.course_code||'')+' · '+escapeHtml(x.change_date||'')+'</div><div class="fm-item-meta">'+escapeHtml(x.time_start||'')+'–'+escapeHtml(x.time_end||'')+' · Room '+escapeHtml(x.room_no||'')+'<br>'+escapeHtml(x.reason||'')+'</div></div>').join(''):'<div style="color:var(--text-muted);font-size:.8rem">No changes found.</div>';
   }catch(e){msg('fmMsg',e.message,false);}
 }
-function closeEsc(e){if(e.key==='Escape'){document.getElementById('fmModal').classList.add('hidden');document.getElementById('fmBookModal').classList.add('hidden');}}
+function showFacultySessionRecovery(){
+  const e=document.getElementById('fmMsg');
+  if(!e)return;
+  e.className='fm-msg show err';
+  e.innerHTML='<strong>Session expired.</strong> Please sign in again to continue Faculty Management.'
+    +' <a href="/auth/login?next='+encodeURIComponent(location.pathname+location.search)+'" style="font-weight:800;text-decoration:underline;margin-left:6px;">Sign in again</a>';
+}
+async function loadUpdateSlots(){
+  const el=document.getElementById('fmUpdateSlots'); if(!el)return;
+  const mine=CATALOG?.my_slots||[];
+  if(!mine.length){el.innerHTML='<div style="padding:20px;text-align:center;color:var(--text-muted)">No assigned classes found.</div>';return;}
+  el.innerHTML=mine.map(r=>{
+    const safe=JSON.stringify(r).replace(/</g,'\\u003c');
+    return '<div class="fm-item"><div class="fm-item-title">'+escapeHtml(r.course_code)+' — '+escapeHtml(r.course_name||'')+'</div>'
+      +'<div class="fm-item-meta">'+escapeHtml(r.day)+' · '+escapeHtml(r.time_start)+'–'+escapeHtml(r.time_end)+' · Room '+escapeHtml(r.room_no||'—')+'</div>'
+      +'<div class="fm-actions"><button class="btn-sm" onclick="openSlotChange('+safe+')">🔄 Change</button></div></div>';
+  }).join('');
+}
+function openSlotChange(row){
+  document.getElementById('fmUpdateId').value=row.id;
+  document.getElementById('fmUpdateMeta').textContent=row.course_code+' · '+row.day+' '+row.time_start+'–'+row.time_end+' · Room '+(row.room_no||'—');
+  fillSelect('fmUpdateDay',CATALOG.days,row.day,x=>x);
+  fillSelect('fmUpdateTime',CATALOG.slots,row.time_start+'–'+row.time_end,s=>s.label);
+  fillSelect('fmUpdateRoom',CATALOG.rooms,row.room_no,x=>x);
+  document.getElementById('fmUpdateReason').value='';
+  document.getElementById('fmUpdateModalMsg').className='fm-msg';
+  document.getElementById('fmUpdateModal').classList.remove('hidden');
+}
+async function submitSlotChange(){
+  const label=document.getElementById('fmUpdateTime').value;
+  const slot=(CATALOG.slots||[]).find(s=>s.label===label);
+  if(!slot){msg('fmUpdateMsg','Choose a valid time slot.',false);return;}
+  try{
+    await FM.api('/faculty/api/change-slot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      routine_id:document.getElementById('fmUpdateId').value,
+      day:document.getElementById('fmUpdateDay').value,
+      time_start:slot.start,
+      time_end:slot.end,
+      room_no:document.getElementById('fmUpdateRoom').value,
+      reason:document.getElementById('fmUpdateReason').value.trim()
+    })});
+    document.getElementById('fmUpdateModal').classList.add('hidden');
+    msg('fmMsg','Class schedule updated and batch notified.');
+    await loadRoutine();
+    await loadUpdateSlots();
+  }catch(e){
+    document.getElementById('fmUpdateModalMsg').textContent=e.message;
+    document.getElementById('fmUpdateModalMsg').className='fm-msg show err';
+  }
+}
+function closeEsc(e){if(e.key==='Escape'){document.getElementById('fmModal').classList.add('hidden');document.getElementById('fmBookModal').classList.add('hidden');document.getElementById('fmUpdateModal').classList.add('hidden');}}
 document.addEventListener('keydown',closeEsc);
 boot();
 </script>
