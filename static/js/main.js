@@ -18,6 +18,47 @@ const UniSync = (() => {
     return localStorage.getItem('us_token') || '';
   }
 
+  function getRefreshToken() {
+    return localStorage.getItem('us_refresh_token') || '';
+  }
+
+  function setSession(data) {
+    if (!data || !data.access_token) return false;
+    localStorage.setItem('us_token', data.access_token);
+    if (data.refresh_token) {
+      localStorage.setItem('us_refresh_token', data.refresh_token);
+    }
+    if (data.user) {
+      localStorage.setItem('us_user', JSON.stringify(data.user));
+    }
+    return true;
+  }
+
+  async function refreshSession() {
+    const refreshToken = getRefreshToken();
+    if (!refreshToken) return false;
+
+    try {
+      const res = await window.__unisyncNativeFetch('/auth/api/refresh', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+        cache: 'no-store'
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok || !data.success || !data.access_token) {
+        localStorage.removeItem('us_token');
+        localStorage.removeItem('us_refresh_token');
+        localStorage.removeItem('us_user');
+        return false;
+      }
+      return setSession(data);
+    } catch (e) {
+      return false;
+    }
+  }
+
   function isLoggedIn() {
     return !!getToken() && !!getUser();
   }
@@ -36,6 +77,7 @@ const UniSync = (() => {
       await fetch('/auth/api/logout', { method: 'POST' });
     } catch(e) {}
     localStorage.removeItem('us_token');
+    localStorage.removeItem('us_refresh_token');
     localStorage.removeItem('us_user');
     window.location.href = '/auth/login';
   }
@@ -204,10 +246,49 @@ const UniSync = (() => {
     } catch(e) {}
   }
 
+  // ── Global authenticated fetch recovery ─────────────────────
+  // API calls can receive 401 when the Supabase access token expires.
+  // Refresh once, update localStorage, then transparently retry the request.
+  if (!window.__unisyncNativeFetch) {
+    window.__unisyncNativeFetch = window.fetch.bind(window);
+
+    window.fetch = async function(input, init) {
+      const req = new Request(input, init);
+      const url = new URL(req.url, window.location.href);
+      const skipRefresh = url.pathname === '/auth/api/refresh' ||
+                          url.pathname === '/auth/api/login' ||
+                          url.pathname === '/auth/api/register' ||
+                          url.pathname === '/auth/api/register-teacher';
+
+      let response = await window.__unisyncNativeFetch(req.clone());
+
+      if (response.status !== 401 || skipRefresh || url.pathname === '/auth/login') {
+        return response;
+      }
+
+      const refreshed = await refreshSession();
+      if (!refreshed) {
+        if (url.pathname.startsWith('/faculty/') ||
+            url.pathname.startsWith('/teachers/') ||
+            url.pathname.startsWith('/classmanagement/')) {
+          const next = encodeURIComponent(window.location.pathname + window.location.search);
+          window.location.replace('/auth/login?next=' + next);
+        }
+        return response;
+      }
+
+      const headers = new Headers(req.headers);
+      headers.set('Authorization', 'Bearer ' + getToken());
+      const retry = new Request(req, { headers });
+      response = await window.__unisyncNativeFetch(retry);
+      return response;
+    };
+  }
+
   // ── Public API ────────────────────────────────────────────
 
   return {
-    getUser, getToken, isLoggedIn, requireAuth,
+    getUser, getToken, getRefreshToken, setSession, refreshSession, isLoggedIn, requireAuth,
     logout, hydrateUI, showProfile, toggleSidebar, toast,
     to12h, formatTime12h, updateStoredUser
   };
