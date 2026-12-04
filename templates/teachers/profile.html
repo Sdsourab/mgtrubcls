@@ -209,12 +209,45 @@ document.addEventListener("DOMContentLoaded",async()=>{
     facultyData=data;
     renderFaculty(data);
   }catch(err){
-    document.getElementById("todayPlan").innerHTML='<div class="faculty-note">Faculty data could not be loaded. Please refresh once. '+esc(err.message||"")+'</div>';
-    document.getElementById("schedule").innerHTML='<div class="faculty-note">No live faculty schedule is available right now.</div>';
-    document.getElementById("overview").textContent="The profile shell is available, but the live teaching data could not be retrieved.";
-    console.error("[Faculty Profile]",err);
+    console.warn("[Faculty Profile] authenticated API unavailable, using routine fallback:",err);
+    await loadRoutineFallback(user);
   }
 });
+
+async function loadRoutineFallback(user){
+  try{
+    const [mapRes,routineRes]=await Promise.all([
+      fetch("/academic/api/mappings",{cache:"no-store"}),
+      fetch("/academic/api/routine",{cache:"no-store"})
+    ]);
+    const mapJson=await mapRes.json(), routineJson=await routineRes.json();
+    const maps=mapJson.data||[], allRows=routineJson.data||[];
+    const norm=s=>String(s||"").trim().toLowerCase();
+    const teacher=maps.find(m=>m.type==="teacher"&&norm(m.full_name)===norm(user.full_name));
+    const code=teacher?.code||"";
+    const rows=code?allRows.filter(r=>norm(r.teacher_code)===norm(code)):[];
+    const base={id:user.id||"",full_name:user.full_name||user.email||"Faculty Member",email:user.email||"",role:user.role||"teacher",dept:"Management"};
+    const profile={teacher_code:code||"—",designation:"Faculty Member · Department of Management",degree:"Degree not set"};
+    const data={base,profile,schedule:rows,stats:buildFallbackStats(rows),meta:{source:"active public routine fallback",schedule_available:rows.length>0}};
+    facultyData=data;renderFaculty(data);
+  }catch(e){
+    document.getElementById("todayPlan").innerHTML='<div class="faculty-note">Faculty plan is temporarily unavailable. Please refresh once.</div>';
+    document.getElementById("schedule").innerHTML='<div class="faculty-note">No live faculty schedule is available right now.</div>';
+    document.getElementById("overview").textContent="Live teaching data could not be retrieved.";
+  }
+}
+function buildFallbackStats(rows){
+  const courses={},batches={},rooms={};let minutes=0;
+  rows.forEach(r=>{
+    if(r.course_code)courses[r.course_code]={code:r.course_code,name:r.course_name||r.course_code};
+    const bk=[r.program,r.course_year,r.course_semester,r.session].join("|");
+    batches[bk]={program:r.program||"",year:r.course_year,semester:r.course_semester,session:r.session||"",label:(r.program||"BBA")+" · Year "+(r.course_year||"—")+" · Semester "+(r.course_semester||"—")};
+    if(r.room_no)rooms[r.room_no]=(rooms[r.room_no]||0)+1;
+    minutes+=Math.max(0,toMinutes(r.time_end)-toMinutes(r.time_start));
+  });
+  const activeDays=days.filter(d=>rows.some(r=>r.day===d));
+  return {classes_per_week:rows.length,course_count:Object.keys(courses).length,batch_count:Object.keys(batches).length,active_day_count:activeDays.length,weekly_minutes:minutes,weekly_hours:Math.round(minutes/60*10)/10,active_days:activeDays,rooms:Object.entries(rooms).map(([room,classes])=>({room,classes})),courses:Object.values(courses),batches:Object.values(batches)};
+}
 
 function renderShell(data){
   const b=data.base||{},p=data.profile||{};
