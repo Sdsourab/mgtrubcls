@@ -36,21 +36,28 @@ const UniSync = (() => {
 
   async function refreshSession() {
     const refreshToken = getRefreshToken();
-    if (!refreshToken) return false;
 
     try {
+      // The server also keeps an HttpOnly refresh cookie after login.
+      // So a stale/cleared localStorage token does not immediately kill
+      // a valid faculty session.
+      const body = refreshToken ? { refresh_token: refreshToken } : {};
       const res = await window.__unisyncNativeFetch('/auth/api/refresh', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refresh_token: refreshToken }),
+        body: JSON.stringify(body),
+        credentials: 'same-origin',
         cache: 'no-store'
       });
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok || !data.success || !data.access_token) {
-        localStorage.removeItem('us_token');
-        localStorage.removeItem('us_refresh_token');
-        localStorage.removeItem('us_user');
+        // Do not wipe the user immediately on transient network failures.
+        if (res.status === 401) {
+          localStorage.removeItem('us_token');
+          localStorage.removeItem('us_refresh_token');
+          localStorage.removeItem('us_user');
+        }
         return false;
       }
       return setSession(data);
