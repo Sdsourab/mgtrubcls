@@ -151,7 +151,37 @@
       const user  = localStorage.getItem('us_user');
 
       if (token && user && JSON.parse(user)) {
-        // Valid session found — redirect directly to dashboard
+        // Try a silent refresh first when a refresh token exists.
+        const refreshToken = localStorage.getItem('us_refresh_token');
+        if (refreshToken) {
+          fetch('/auth/api/refresh', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({refresh_token: refreshToken}),
+            cache: 'no-store'
+          }).then(async (res) => {
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.success && data.access_token) {
+              localStorage.setItem('us_token', data.access_token);
+              if (data.refresh_token) localStorage.setItem('us_refresh_token', data.refresh_token);
+              if (data.user) localStorage.setItem('us_user', JSON.stringify(data.user));
+              const next = new URLSearchParams(window.location.search).get('next');
+              const safeNext = next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard';
+              window.location.replace(safeNext);
+            } else {
+              localStorage.removeItem('us_token');
+              localStorage.removeItem('us_refresh_token');
+              localStorage.removeItem('us_user');
+              document.getElementById('autoLoginOverlay').style.display = 'none';
+              document.getElementById('loginContainer').style.display = '';
+            }
+          }).catch(() => {
+            // Keep the existing session available when the refresh request itself cannot reach the server.
+            window.location.replace('/dashboard');
+          });
+          return;
+        }
+
         window.location.replace('/dashboard');
         return; // keep overlay visible while redirecting
       }
@@ -187,7 +217,10 @@
       if (data.success) {
         // Always save to localStorage (session persists until logout or manual clear)
         localStorage.setItem('us_token', data.access_token);
-        localStorage.setItem('us_user',  JSON.stringify(data.user));
+        if (data.refresh_token) {
+          localStorage.setItem('us_refresh_token', data.refresh_token);
+        }
+        localStorage.setItem('us_user', JSON.stringify(data.user));
 
         // If "remember me" is checked, also mark persistent flag
         if (remember) {
@@ -201,7 +234,9 @@
 
         btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="17" height="17"><polyline points="20 6 9 17 4 12"/></svg><span>Signed in!</span>`;
         btn.style.background = 'linear-gradient(135deg,#4A8C4A,#6AB86A)';
-        setTimeout(() => { window.location.href = '/dashboard'; }, 500);
+        const next = new URLSearchParams(window.location.search).get('next');
+        const safeNext = next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard';
+        setTimeout(() => { window.location.href = safeNext; }, 500);
       } else {
         errDiv.textContent = data.error || 'Login failed. Check your credentials.';
         errDiv.classList.remove('hidden');
