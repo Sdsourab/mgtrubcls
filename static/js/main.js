@@ -140,7 +140,9 @@ const UniSync = (() => {
     if (!token) return null;
 
     try {
-      const res = await window.__unisyncNativeFetch('/auth/api/profile', {
+      // Use the global authenticated fetch so an expired access token
+      // can be refreshed once before role sync gives up.
+      const res = await fetch('/auth/api/profile', {
         headers: { Authorization: 'Bearer ' + token },
         cache: 'no-store'
       });
