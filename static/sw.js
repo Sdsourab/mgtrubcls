@@ -17,6 +17,9 @@ const RECOVERY_PAGES = [
   '/dashboard',
   '/academic/routine',
   '/auth/login',
+  '/auth/profile',
+  '/teachers/profile',
+  '/faculty/manage',
 ];
 
 const PRECACHE = [
