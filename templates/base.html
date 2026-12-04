@@ -545,9 +545,12 @@
 
     } catch (e) { console.error('[UniSync SW] Setup error:', e); }
 
-    var _refreshing = false;
+    // IMPORTANT: do not auto-reload on Service Worker controller changes.
+    // A SW update/activation must not create a page refresh loop.
+    // The current page remains stable; the new worker will control future navigations.
     navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (!_refreshing) { _refreshing = true; window.location.reload(); }
+      window.__unisyncSwControllerChanged = true;
+      console.log('[UniSync SW] Controller changed — page reload intentionally skipped.');
     });
   });
 
