@@ -10,6 +10,7 @@ New: /auth/become-cr      → CR registration page
 
 from flask import Blueprint, jsonify, request, render_template, current_app
 from core.supabase_client import get_supabase, get_supabase_admin
+from core.authz import require_profile
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -411,34 +412,34 @@ def profile_check():
 
 @auth_bp.route('/api/profile', methods=['GET'])
 def get_profile():
-    user_id = request.args.get('user_id', '')
-    if not user_id:
-        return jsonify({'error': 'user_id required'}), 400
-    try:
-        resp = get_supabase_admin().table('profiles').select('*') \
-                   .eq('id', user_id).single().execute()
-        return jsonify({'success': True, 'data': resp.data})
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+    profile, err = require_profile()
+    if err:
+        return err
+    public_profile = dict(profile)
+    public_profile.pop('_access_token', None)
+    public_profile.pop('_auth_user_id', None)
+    public_profile.pop('_teacher_profile', None)
+    return jsonify({'success': True, 'data': public_profile})
 
 
 @auth_bp.route('/api/profile', methods=['PATCH'])
 def update_profile():
-    data    = request.get_json() or {}
-    user_id = data.get('user_id', '')
-    if not user_id:
-        return jsonify({'error': 'user_id required'}), 400
-
-    allowed = ['full_name', 'year', 'semester', 'program', 'dept']
+    profile, err = require_profile()
+    if err:
+        return err
+    data = request.get_json() or {}
+    allowed = ['full_name', 'student_id', 'year', 'semester', 'program', 'dept']
     payload = {k: data[k] for k in allowed if k in data and data[k] is not None}
-    if 'year'     in payload: payload['year']     = int(payload['year'])
+    if 'year' in payload: payload['year'] = int(payload['year'])
     if 'semester' in payload: payload['semester'] = int(payload['semester'])
+    if payload.get('program') not in (None, 'BBA', 'MBA'):
+        return jsonify({'error': 'Program must be BBA or MBA'}), 400
+    if payload.get('semester') not in (None, 1, 2):
+        return jsonify({'error': 'Semester must be 1 or 2'}), 400
     if not payload:
         return jsonify({'error': 'Nothing to update'}), 400
-
     try:
-        resp = get_supabase_admin().table('profiles').update(payload) \
-                   .eq('id', user_id).execute()
+        resp = get_supabase_admin().table('profiles').update(payload).eq('id', profile['_auth_user_id']).execute()
         return jsonify({'success': True, 'data': resp.data})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
