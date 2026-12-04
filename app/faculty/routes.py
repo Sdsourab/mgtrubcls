@@ -531,6 +531,91 @@ def upsert_routine():
         return jsonify({"success": False, "error": str(exc)}), 500
 
 
+@faculty_bp.route("/api/change-slot", methods=["POST"])
+def change_slot():
+    """Change one existing class slot's day/time/room without changing its course/batch."""
+    profile, err = require_profile(("teacher", "admin"))
+    if err:
+        return err
+
+    data = request.get_json() or {}
+    routine_id = str(data.get("routine_id") or "").strip()
+    if not routine_id:
+        return jsonify({"success": False, "error": "Routine slot is required."}), 400
+
+    sb = _sb()
+    try:
+        existing = (
+            sb.table("routines").select("*").eq("id", routine_id).single().execute().data
+        )
+    except Exception:
+        existing = None
+    if not existing:
+        return jsonify({"success": False, "error": "Routine slot not found."}), 404
+
+    teacher_code = current_teacher_code(profile)
+    if not is_admin(profile) and existing.get("teacher_code") != teacher_code:
+        return jsonify({"success": False, "error": "You can only change your own assigned class."}), 403
+
+    day = str(data.get("day") or existing.get("day") or "").strip()
+    room = str(data.get("room_no") or existing.get("room_no") or "").strip()
+    start = str(data.get("time_start") or existing.get("time_start") or "").strip()
+    end = str(data.get("time_end") or existing.get("time_end") or "").strip()
+    reason = str(data.get("reason") or "").strip()
+
+    try:
+        if day not in VALID_DAYS or room not in ROOMS:
+            raise ValueError("Choose a valid day and room.")
+        if (start, end) not in {(s["start"], s["end"]) for s in SLOTS}:
+            raise ValueError("Choose an official UniSync time slot.")
+
+        batch_conflict = _batch_time_conflict(
+            sb, existing.get("program") or "BBA",
+            int(existing.get("course_year") or 1),
+            int(existing.get("course_semester") or 1),
+            day, start, end, routine_id
+        )
+        if batch_conflict:
+            return jsonify({"success": False, "error": f"Batch already has {batch_conflict.get('course_code')} at this time."}), 409
+
+        room_conflict = _room_conflicts(sb, day, room, start, end, routine_id)
+        if room_conflict:
+            return jsonify({"success": False, "error": f"Room {room} is already occupied at this time."}), 409
+
+        teacher_conflict = _teacher_time_conflict(
+            sb, existing.get("teacher_code") or teacher_code,
+            day, start, end, routine_id
+        )
+        if teacher_conflict:
+            return jsonify({"success": False, "error": f"{existing.get('teacher_code')} already has {teacher_conflict.get('course_code')} at this time."}), 409
+
+        update = {
+            "day": day,
+            "room_no": room,
+            "time_start": start,
+            "time_end": end,
+            "time_slot": f"{start}-{end}",
+        }
+        sb.table("routines").update(update).eq("id", routine_id).execute()
+
+        course = existing.get("course_code") or "Class"
+        notice = (
+            f"{course} moved to {day} {start}–{end}, Room {room}."
+            + (f" {reason}" if reason else "")
+        )
+        _batch_notice(
+            sb, profile, "Class Schedule Updated", notice,
+            existing.get("program") or "BBA",
+            int(existing.get("course_year") or 1),
+            int(existing.get("course_semester") or 1),
+        )
+        return jsonify({"success": True, "data": update})
+    except ValueError as exc:
+        return jsonify({"success": False, "error": str(exc)}), 400
+    except Exception as exc:
+        return jsonify({"success": False, "error": str(exc)}), 500
+
+
 @faculty_bp.route("/api/routine-slot/<routine_id>", methods=["DELETE"])
 def delete_routine(routine_id):
     profile, err = require_profile(("teacher", "admin"))
