@@ -61,13 +61,12 @@
         showUpdateToast();
       }
 
-      // ── Listen for SW-controlled page refresh ──────────────────────────────
-      let refreshing = false;
+      // ── Service Worker activation ─────────────────────────────────────────
+      // Never force an automatic page reload when the controller changes.
+      // This prevents navigation/refresh loops during normal SW activation.
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!refreshing) {
-          refreshing = true;
-          window.location.reload();
-        }
+        window.__unisyncSwControllerChanged = true;
+        console.log('[PWA] Service Worker controller changed; auto-reload skipped.');
       });
 
       // ── Listen for messages from SW ────────────────────────────────────────
