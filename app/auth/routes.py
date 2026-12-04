@@ -37,7 +37,7 @@ def become_cr_page(): return render_template('auth/become_cr.html')
 @auth_bp.route('/api/login', methods=['POST'])
 def api_login():
     data     = request.get_json() or {}
-    email    = data.get('email',    '').strip()
+    email    = data.get('email', '').strip()
     password = data.get('password', '')
 
     if not email or not password:
@@ -51,8 +51,7 @@ def api_login():
 
         profile = {}
         try:
-            p = get_supabase_admin().table('profiles').select('*') \
-                    .eq('id', user.id).single().execute()
+            p = get_supabase_admin().table('profiles').select('*')                     .eq('id', user.id).single().execute()
             profile = p.data or {}
         except Exception:
             pass
@@ -60,17 +59,19 @@ def api_login():
         role = profile.get('role') or 'student'
 
         return jsonify({
-            'success':      True,
+            'success': True,
             'access_token': sess.access_token,
+            'refresh_token': getattr(sess, 'refresh_token', None),
+            'expires_at': getattr(sess, 'expires_at', None),
             'user': {
-                'id':        user.id,
-                'email':     user.email,
+                'id': user.id,
+                'email': user.email,
                 'full_name': profile.get('full_name') or '',
-                'role':      role,
-                'dept':      profile.get('dept')      or 'Management',
-                'program':   profile.get('program')   or 'BBA',
-                'year':      profile.get('year')      or 1,
-                'semester':  profile.get('semester')  or 1,
+                'role': role,
+                'dept': profile.get('dept') or 'Management',
+                'program': profile.get('program') or 'BBA',
+                'year': profile.get('year') or 1,
+                'semester': profile.get('semester') or 1,
                 'profile_complete': bool(
                     profile.get('full_name') and (
                         role == 'teacher' or
@@ -87,6 +88,56 @@ def api_login():
             return jsonify({'error': 'Please verify your email first'}), 401
         return jsonify({'error': msg}), 401
 
+
+@auth_bp.route('/api/refresh', methods=['POST'])
+def api_refresh():
+    """Refresh an expired access token using the stored Supabase refresh token."""
+    data = request.get_json() or {}
+    refresh_token = str(data.get('refresh_token') or '').strip()
+    if not refresh_token:
+        return jsonify({'error': 'Refresh token required'}), 401
+
+    try:
+        sb = get_supabase()
+        resp = sb.auth.refresh_session(refresh_token)
+        sess = resp.session
+        user = resp.user or getattr(sess, 'user', None)
+        if not sess or not user:
+            return jsonify({'error': 'Session refresh failed'}), 401
+
+        profile = {}
+        try:
+            p = get_supabase_admin().table('profiles').select('*')                     .eq('id', user.id).single().execute()
+            profile = p.data or {}
+        except Exception:
+            pass
+
+        role = profile.get('role') or 'student'
+        return jsonify({
+            'success': True,
+            'access_token': sess.access_token,
+            'refresh_token': getattr(sess, 'refresh_token', None) or refresh_token,
+            'expires_at': getattr(sess, 'expires_at', None),
+            'user': {
+                'id': user.id,
+                'email': user.email,
+                'full_name': profile.get('full_name') or '',
+                'role': role,
+                'dept': profile.get('dept') or 'Management',
+                'program': profile.get('program') or 'BBA',
+                'year': profile.get('year') or 1,
+                'semester': profile.get('semester') or 1,
+                'profile_complete': bool(
+                    profile.get('full_name') and (
+                        role == 'teacher' or
+                        (profile.get('program') and profile.get('year') and profile.get('semester'))
+                    )
+                ),
+            },
+        })
+    except Exception as e:
+        current_app.logger.warning(f'[Auth] Session refresh failed: {e}')
+        return jsonify({'error': 'Session expired. Please sign in again.'}), 401
 
 # ── Student Register ───────────────────────────────────────────
 
