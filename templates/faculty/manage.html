@@ -198,22 +198,24 @@ const FM = {
     if (!baseHeaders.Authorization) baseHeaders.Authorization='Bearer '+this.token();
 
     const opts = {...options, headers:baseHeaders};
-    let res = await fetch(url, opts);
+    const nativeFetch = window.__unisyncNativeFetch || window.fetch.bind(window);
+    let res = await nativeFetch(url, opts);
     let data = await res.json().catch(()=>({error:'Invalid server response'}));
 
     if(res.status===401 && canRefresh){
       const refreshed = await this.refreshSession();
       if(refreshed){
         const retryHeaders = {...(options.headers||{}), Authorization:'Bearer '+this.token()};
-        res = await fetch(url,{...options,headers:retryHeaders});
+        res = await nativeFetch(url,{...options,headers:retryHeaders});
         data = await res.json().catch(()=>({error:'Invalid server response'}));
       }
     }
 
     if(res.status===401){
-      const next = encodeURIComponent(window.location.pathname+window.location.search);
-      window.location.replace('/auth/login?next='+next);
-      throw new Error('Session expired. Redirecting to sign in…');
+      // Stay on Faculty Center. Do not bounce through Login → Dashboard.
+      // The page can show the exact session error and the user can sign in
+      // again from the visible message when needed.
+      throw new Error('Faculty session expired. Please sign in again.');
     }
 
     if(!res.ok) throw new Error(data.error || 'Request failed');
