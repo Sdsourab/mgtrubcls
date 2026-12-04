@@ -262,10 +262,15 @@ function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;',
 function selectedLabel(sel,id){const o=document.querySelector('#'+id+' option:checked');return o?o.textContent:'';}
 
 async function boot(){
+  // Recover a valid session first, including via the secure HttpOnly
+  // refresh cookie when localStorage has no access token.
   if(!FM.token()){
-    const next=encodeURIComponent(window.location.pathname+window.location.search);
-    location.replace('/auth/login?next='+next);
-    return;
+    const restored=await FM.refreshSession();
+    if(!restored){
+      const next=encodeURIComponent(window.location.pathname+window.location.search);
+      location.replace('/auth/login?next='+next);
+      return;
+    }
   }
 
   try{
@@ -297,6 +302,11 @@ async function boot(){
     fillSelect('fmCancelCourse',CATALOG.my_slots,'',r=>r.label);
     fillSelect('fmExtraSlot',CATALOG.slots,'',s=>s.label);
     fillSelect('fmExtraRoom',CATALOG.rooms,'',x=>x);
+
+    const roomDate=document.getElementById('fmRoomDate');
+    if(roomDate && !roomDate.value){
+      roomDate.value=new Date().toISOString().slice(0,10);
+    }
   }catch(e){
     if(String(e.message||'').toLowerCase().includes('session expired')){
       showFacultySessionRecovery();
