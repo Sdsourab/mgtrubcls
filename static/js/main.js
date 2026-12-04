@@ -166,18 +166,30 @@ const UniSync = (() => {
   }
 
   async function syncVerifiedUser() {
-    const token = getToken();
-    if (!token) return null;
+    let token = getToken();
+    if (!token) {
+      const restored = await refreshSession();
+      if (!restored) return null;
+      token = getToken();
+    }
 
     try {
-      // Use the global authenticated fetch so an expired access token
-      // can be refreshed once before role sync gives up.
-      const res = await fetch('/auth/api/profile', {
+      const nativeFetch = window.__unisyncNativeFetch || window.fetch.bind(window);
+      let res = await nativeFetch('/auth/api/profile', {
         headers: { Authorization: 'Bearer ' + token },
         cache: 'no-store'
       });
-      const data = await res.json().catch(() => ({}));
 
+      if (res.status === 401) {
+        const refreshed = await refreshSession();
+        if (!refreshed) return null;
+        res = await nativeFetch('/auth/api/profile', {
+          headers: { Authorization: 'Bearer ' + getToken() },
+          cache: 'no-store'
+        });
+      }
+
+      const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success || !data.data) return null;
 
       const current = getUser() || {};
