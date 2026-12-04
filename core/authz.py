@@ -57,6 +57,7 @@ def require_profile(allowed_roles=None):
     profile["_access_token"] = token
 
     if role == "teacher":
+        teacher_profile = {}
         try:
             tp = (
                 sb.table("teacher_profiles")
@@ -65,9 +66,31 @@ def require_profile(allowed_roles=None):
                 .single()
                 .execute()
             )
-            profile["_teacher_profile"] = tp.data or {}
+            teacher_profile = tp.data or {}
         except Exception:
-            profile["_teacher_profile"] = {}
+            teacher_profile = {}
+
+        # Backward-compatible fallback: older teacher accounts may not have
+        # a teacher_profiles row yet. Resolve the verified faculty code from
+        # the canonical teacher mapping using the signed-in user's full name.
+        if not (teacher_profile.get("teacher_code") or "").strip():
+            try:
+                mapped = (
+                    sb.table("mappings")
+                    .select("code, full_name, type")
+                    .eq("type", "teacher")
+                    .eq("full_name", profile.get("full_name") or "")
+                    .limit(1)
+                    .execute()
+                    .data
+                    or []
+                )
+                if mapped:
+                    teacher_profile["teacher_code"] = mapped[0].get("code") or ""
+            except Exception:
+                pass
+
+        profile["_teacher_profile"] = teacher_profile
 
     return profile, None
 
