@@ -1,61 +1,84 @@
 {% extends "base.html" %}
 {% block title %}Faculty Profile · UniSync{% endblock %}
+
 {% block extra_css %}
 <style>
-.faculty-page{max-width:1120px;margin:0 auto;padding-bottom:40px}
-.faculty-hero{position:relative;overflow:hidden;border:1px solid rgba(188,111,55,.28);border-radius:26px;padding:30px;background:linear-gradient(135deg,rgba(188,111,55,.16),rgba(205,169,106,.08) 50%,rgba(124,111,255,.08))}
-.faculty-hero:after{content:"";position:absolute;width:320px;height:320px;border-radius:50%;right:-120px;top:-160px;background:rgba(188,111,55,.10)}
-.faculty-head{position:relative;z-index:1;display:flex;gap:22px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.faculty-page{max-width:1180px;margin:0 auto;padding-bottom:44px}
+.faculty-hero{position:relative;overflow:hidden;border:1px solid rgba(188,111,55,.26);border-radius:26px;padding:28px;background:linear-gradient(135deg,rgba(188,111,55,.16),rgba(205,169,106,.08) 55%,rgba(124,111,255,.07))}
+.faculty-head{position:relative;z-index:1;display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .faculty-id{display:flex;gap:18px;align-items:center;min-width:0}
-.faculty-avatar{width:92px;height:92px;border-radius:24px;background:linear-gradient(135deg,#BC6F37,#CDA96A);display:grid;place-items:center;color:#fff;font-size:2rem;font-weight:900;box-shadow:0 10px 28px rgba(188,111,55,.28);flex:0 0 auto}
-.faculty-name{font-size:1.85rem;font-weight:850;letter-spacing:-.035em;line-height:1.15}
-.faculty-role{margin-top:6px;color:var(--text-secondary);font-size:.95rem}
-.faculty-tags,.chips,.faculty-actions{display:flex;gap:8px;flex-wrap:wrap}
-.faculty-tags{margin-top:12px}
-.faculty-tag{padding:6px 11px;border-radius:999px;font-size:.72rem;font-weight:800;border:1px solid var(--border);background:rgba(255,255,255,.03)}
+.faculty-avatar{width:88px;height:88px;border-radius:24px;background:linear-gradient(135deg,#BC6F37,#CDA96A);display:grid;place-items:center;color:#fff;font-size:1.9rem;font-weight:900;box-shadow:0 10px 28px rgba(188,111,55,.24);flex:0 0 auto}
+.faculty-name{font-size:1.85rem;font-weight:900;letter-spacing:-.035em;line-height:1.15}
+.faculty-role{margin-top:6px;color:var(--text-secondary);font-size:.91rem}
+.faculty-tags,.faculty-actions,.chips,.plan-tags{display:flex;gap:8px;flex-wrap:wrap}
+.faculty-tags{margin-top:11px}
+.faculty-tag{padding:6px 10px;border-radius:999px;font-size:.7rem;font-weight:800;border:1px solid var(--border);background:rgba(255,255,255,.035)}
 .faculty-tag.code{font-family:var(--font-mono,monospace);color:#a78bfa;border-color:rgba(124,111,255,.28)}
-.faculty-tag.dept{color:#34d399;border-color:rgba(52,211,153,.25)}
-.faculty-btn{border:1px solid var(--border);background:var(--bg-card);color:var(--text-primary);padding:10px 15px;border-radius:12px;font-weight:800;cursor:pointer}
+.faculty-tag.ok{color:#2bb673;border-color:rgba(43,182,115,.25)}
+.faculty-btn{border:1px solid var(--border);background:var(--bg-card);color:var(--text-primary);padding:10px 14px;border-radius:12px;font-weight:800;cursor:pointer}
 .faculty-btn.primary{background:linear-gradient(135deg,#BC6F37,#CDA96A);color:#fff;border-color:transparent}
-.faculty-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
-.faculty-stat{background:var(--bg-card);border:1px solid var(--border);border-radius:18px;padding:18px;text-align:center}
-.faculty-stat strong{display:block;font-size:1.6rem;font-weight:900;color:var(--terra)}
-.faculty-stat span{display:block;margin-top:4px;font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);font-weight:750}
-.faculty-grid{display:grid;grid-template-columns:1.25fr .75fr;gap:16px}
-.faculty-card{background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:22px}
-.faculty-card h2{font-size:1.03rem;margin:0 0 5px;font-weight:850}
-.faculty-card p.sub{font-size:.77rem;color:var(--text-muted);margin:0 0 18px}
-.faculty-meta{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.meta-box{padding:14px;border:1px solid var(--border);border-radius:14px;background:rgba(128,128,128,.035)}
-.meta-box label{display:block;font-size:.67rem;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);font-weight:800;margin-bottom:5px}
-.meta-box strong{font-size:.86rem;word-break:break-word}
-.chip{padding:8px 10px;border-radius:10px;border:1px solid var(--border);font-size:.74rem;font-weight:750}
-.schedule-list{display:grid;gap:10px}
-.schedule-row{display:grid;grid-template-columns:88px 1fr auto;gap:13px;align-items:center;border:1px solid var(--border);border-radius:14px;padding:12px 13px}
-.schedule-day{font-size:.72rem;font-weight:900;color:var(--terra);text-transform:uppercase}
-.schedule-main strong{display:block;font-size:.84rem}
-.schedule-main span{display:block;margin-top:3px;font-size:.71rem;color:var(--text-muted)}
-.schedule-time{font-size:.72rem;font-weight:850;text-align:right;white-space:nowrap}
+.faculty-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:16px 0}
+.faculty-stat{background:var(--bg-card);border:1px solid var(--border);border-radius:18px;padding:16px;text-align:center}
+.faculty-stat strong{display:block;font-size:1.45rem;font-weight:900;color:var(--terra)}
+.faculty-stat span{display:block;margin-top:4px;font-size:.66rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);font-weight:800}
+.faculty-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}
+.faculty-card{background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:20px}
+.faculty-card h2{font-size:1.03rem;margin:0 0 5px;font-weight:900}
+.faculty-card p.sub{font-size:.76rem;color:var(--text-muted);margin:0 0 15px}
+.faculty-meta{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}
+.meta-box{padding:13px;border:1px solid var(--border);border-radius:14px;background:rgba(128,128,128,.035)}
+.meta-box label{display:block;font-size:.65rem;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);font-weight:800;margin-bottom:5px}
+.meta-box strong{font-size:.84rem;word-break:break-word}
+.schedule-list{display:grid;gap:8px}
+.schedule-day{border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.schedule-day-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:rgba(188,111,55,.055);border-bottom:1px solid var(--border)}
+.schedule-day-name{font-size:.72rem;font-weight:900;color:var(--terra);text-transform:uppercase}
+.schedule-day-count{font-size:.66rem;color:var(--text-muted)}
+.schedule-row{display:grid;grid-template-columns:82px 1fr auto;gap:12px;align-items:center;padding:11px 12px;border-bottom:1px solid var(--border)}
+.schedule-row:last-child{border-bottom:0}
+.schedule-time{font-size:.7rem;font-weight:900;white-space:nowrap}
+.schedule-main strong{display:block;font-size:.8rem}
+.schedule-main span{display:block;margin-top:3px;font-size:.68rem;color:var(--text-muted)}
+.schedule-room{font-size:.69rem;font-weight:850;text-align:right}
+.plan-box{border:1px solid rgba(188,111,55,.19);border-radius:16px;padding:15px;background:linear-gradient(135deg,rgba(188,111,55,.06),rgba(205,169,106,.03))}
+.plan-kicker{font-size:.64rem;text-transform:uppercase;letter-spacing:.08em;color:var(--terra);font-weight:900}
+.plan-title{font-size:1.05rem;font-weight:900;margin-top:5px}
+.plan-sub{font-size:.72rem;color:var(--text-muted);margin-top:4px}
+.plan-list{display:grid;gap:8px;margin-top:12px}
+.plan-item{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 11px;border:1px solid var(--border);border-radius:12px;background:var(--bg-card)}
+.plan-item strong{font-size:.77rem}
+.plan-item span{font-size:.66rem;color:var(--text-muted);text-align:right}
+.chip{padding:8px 10px;border-radius:10px;border:1px solid var(--border);font-size:.72rem;font-weight:750}
+.room-grid{display:grid;gap:8px}
+.room-row{display:flex;align-items:center;justify-content:space-between;padding:10px 11px;border:1px solid var(--border);border-radius:12px}
+.room-row strong{font-size:.78rem}
+.room-row span{font-size:.68rem;color:var(--text-muted)}
 .edit-panel{display:none;margin-top:16px}.edit-panel.show{display:block}
 .faculty-form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .faculty-form .full{grid-column:1/-1}
-.faculty-form label{display:block;font-size:.72rem;color:var(--text-muted);font-weight:800;margin-bottom:6px}
+.faculty-form label{display:block;font-size:.7rem;color:var(--text-muted);font-weight:800;margin-bottom:6px}
 .faculty-form input,.faculty-form textarea{width:100%;box-sizing:border-box;border:1px solid var(--border);background:var(--bg-surface);color:var(--text-primary);border-radius:11px;padding:10px 11px;font:inherit}
 .faculty-form textarea{min-height:90px;resize:vertical}
-.faculty-note{padding:13px 14px;border-radius:13px;background:rgba(124,111,255,.06);border:1px solid rgba(124,111,255,.16);font-size:.75rem;line-height:1.6;color:var(--text-secondary)}
-@media(max-width:850px){.faculty-grid{grid-template-columns:1fr}.faculty-stats{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:600px){.faculty-hero{padding:22px}.faculty-name{font-size:1.45rem}.faculty-avatar{width:72px;height:72px;border-radius:19px;font-size:1.55rem}.faculty-form,.faculty-meta{grid-template-columns:1fr}.faculty-form .full{grid-column:auto}.schedule-row{grid-template-columns:1fr}.schedule-time{text-align:left}}
+.faculty-note{padding:12px 13px;border-radius:13px;background:rgba(124,111,255,.05);border:1px solid rgba(124,111,255,.14);font-size:.73rem;line-height:1.6;color:var(--text-secondary)}
+.loading{opacity:.72;animation:pulse 1.3s ease-in-out infinite alternate}
+@keyframes pulse{to{opacity:.35}}
+@media(max-width:960px){.faculty-stats{grid-template-columns:repeat(3,1fr)}.faculty-grid{grid-template-columns:1fr}}
+@media(max-width:620px){.faculty-hero{padding:20px}.faculty-name{font-size:1.42rem}.faculty-avatar{width:70px;height:70px;border-radius:19px;font-size:1.5rem}.faculty-stats{grid-template-columns:repeat(2,1fr);gap:8px}.faculty-meta,.faculty-form{grid-template-columns:1fr}.faculty-form .full{grid-column:auto}.schedule-row{grid-template-columns:1fr}.schedule-room{text-align:left}}
 </style>
 {% endblock %}
+
 {% block content %}
 <div class="faculty-page">
-  <div class="page-header" style="margin-bottom:16px">
+  <div class="page-header" style="margin-bottom:15px">
     <div>
       <div class="page-kicker">FACULTY ACCOUNT</div>
       <h1 class="page-title">Faculty Profile</h1>
-      <p class="page-sub">Your faculty identity, teaching load, courses, batches and weekly class schedule.</p>
+      <p class="page-sub">Professional identity, teaching plan, weekly workload and assigned classes.</p>
     </div>
-    <a href="/faculty/manage" class="faculty-btn primary">Open Faculty Center →</a>
+    <div class="faculty-actions">
+      <a href="/faculty/manage" class="faculty-btn primary">Open Faculty Center →</a>
+      <button class="faculty-btn" onclick="toggleEdit()">Edit Profile</button>
+    </div>
   </div>
 
   <section class="faculty-hero">
@@ -67,13 +90,11 @@
           <div class="faculty-role" id="designation">Faculty Member · Department of Management</div>
           <div class="faculty-tags">
             <span class="faculty-tag code" id="code">FACULTY CODE</span>
-            <span class="faculty-tag dept">Department of Management</span>
+            <span class="faculty-tag ok">Verified Faculty</span>
+            <span class="faculty-tag">Department of Management</span>
             <span class="faculty-tag" id="degree">Degree —</span>
           </div>
         </div>
-      </div>
-      <div class="faculty-actions">
-        <button class="faculty-btn" onclick="toggleEdit()">Edit Faculty Profile</button>
       </div>
     </div>
   </section>
@@ -83,14 +104,27 @@
     <div class="faculty-stat"><strong id="statCourses">—</strong><span>Courses</span></div>
     <div class="faculty-stat"><strong id="statBatches">—</strong><span>Batches</span></div>
     <div class="faculty-stat"><strong id="statDays">—</strong><span>Teaching Days</span></div>
+    <div class="faculty-stat"><strong id="statHours">—</strong><span>Teaching Hours</span></div>
   </div>
 
   <div class="faculty-grid">
-    <section class="faculty-card">
-      <h2>Weekly Teaching Schedule</h2>
-      <p class="sub">Only classes assigned to your verified faculty code are shown here.</p>
-      <div id="schedule" class="schedule-list"><div class="faculty-note">Loading your schedule…</div></div>
-    </section>
+    <main style="display:grid;gap:16px">
+      <section class="faculty-card">
+        <h2>Today’s Teaching Plan</h2>
+        <p class="sub">Your classes for today, based on the active routine.</p>
+        <div id="todayPlan" class="plan-box">
+          <div class="loading">Loading today’s plan…</div>
+        </div>
+      </section>
+
+      <section class="faculty-card">
+        <h2>Weekly Teaching Schedule</h2>
+        <p class="sub">Only classes assigned to your verified faculty code are shown.</p>
+        <div id="schedule" class="schedule-list">
+          <div class="faculty-note loading">Loading weekly schedule…</div>
+        </div>
+      </section>
+    </main>
 
     <aside style="display:grid;gap:16px;align-content:start">
       <section class="faculty-card">
@@ -106,28 +140,32 @@
 
       <section class="faculty-card">
         <h2>Courses You Teach</h2>
-        <p class="sub">Unique courses in your active routine.</p>
-        <div id="courses" class="chips"><span class="chip">Loading…</span></div>
+        <p class="sub">Unique courses in the current routine.</p>
+        <div id="courses" class="chips"><span class="chip loading">Loading…</span></div>
       </section>
 
       <section class="faculty-card">
         <h2>Assigned Batches</h2>
-        <p class="sub">Batches covered by your current schedule.</p>
-        <div id="batches" class="chips"><span class="chip">Loading…</span></div>
+        <p class="sub">Batches covered by your teaching plan.</p>
+        <div id="batches" class="chips"><span class="chip loading">Loading…</span></div>
       </section>
 
       <section class="faculty-card">
-        <h2>Faculty Identity</h2>
-        <div class="faculty-note">
-          This is a dedicated faculty account. Student ID, student year and semester controls are intentionally not shown here. Your teaching identity is linked to your verified faculty code.
-        </div>
+        <h2>Room Plan</h2>
+        <p class="sub">Where your classes are scheduled this week.</p>
+        <div id="rooms" class="room-grid"><div class="faculty-note loading">Loading rooms…</div></div>
+      </section>
+
+      <section class="faculty-card">
+        <h2>Teaching Overview</h2>
+        <div id="overview" class="faculty-note">Loading workload summary…</div>
       </section>
     </aside>
   </div>
 
   <section id="editPanel" class="faculty-card edit-panel">
     <h2>Edit Faculty Profile</h2>
-    <p class="sub">Update professional information. A regular teacher cannot change the verified faculty code.</p>
+    <p class="sub">Update professional information. Your verified faculty code cannot be changed by a regular teacher.</p>
     <div class="faculty-form">
       <div><label>Full Name</label><input id="editName" autocomplete="name"></div>
       <div><label>Degree</label><input id="editDegree" placeholder="e.g. MBA, MPhil"></div>
@@ -143,51 +181,104 @@
   </section>
 </div>
 {% endblock %}
+
 {% block extra_js %}
 <script>
 let facultyData=null;
+const days=["Sunday","Monday","Tuesday","Wednesday","Thursday"];
 function esc(v){return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
 function token(){return localStorage.getItem("us_token")||""}
 function authHeaders(){return {"Authorization":"Bearer "+token(),"Content-Type":"application/json"}}
+function localUser(){try{return JSON.parse(localStorage.getItem("us_user")||"null")}catch{return null}}
+function browserDay(){return new Intl.DateTimeFormat("en-US",{weekday:"long"}).format(new Date())}
+function toMinutes(t){const p=String(t||"").split(":");return p.length>1?(Number(p[0])*60+Number(p[1])):0}
+
 document.addEventListener("DOMContentLoaded",async()=>{
   if(!UniSync.requireAuth())return;
-  const user=UniSync.getUser();
+  const user=UniSync.getUser()||localUser();
   if(!user)return;
   if(user.role!=="teacher"&&user.role!=="admin"){window.location.replace("/auth/profile");return}
+
+  // Hydrate the shell immediately from the signed-in account.
+  renderShell({base:{full_name:user.full_name||user.email||"Faculty Member",email:user.email||""},profile:{},stats:{}});
+
   try{
-    const res=await fetch("/teachers/api/profile",{headers:{"Authorization":"Bearer "+token()}});
+    const res=await fetch("/teachers/api/profile",{headers:{"Authorization":"Bearer "+token(),"Cache-Control":"no-cache"}});
     const data=await res.json();
-    if(!res.ok||!data.success)throw new Error(data.error||"Unable to load faculty profile");
-    facultyData=data;renderFaculty(data);
+    if(!res.ok||!data.success) throw new Error(data.error||("Request failed: "+res.status));
+    facultyData=data;
+    renderFaculty(data);
   }catch(err){
-    document.getElementById("schedule").innerHTML='<div class="faculty-note">Could not load faculty data. Please sign in again.</div>';
-    console.error(err);
+    document.getElementById("todayPlan").innerHTML='<div class="faculty-note">Faculty data could not be loaded. Please refresh once. '+esc(err.message||"")+'</div>';
+    document.getElementById("schedule").innerHTML='<div class="faculty-note">No live faculty schedule is available right now.</div>';
+    document.getElementById("overview").textContent="The profile shell is available, but the live teaching data could not be retrieved.";
+    console.error("[Faculty Profile]",err);
   }
 });
-function renderFaculty(data){
-  const base=data.base||{},p=data.profile||{},s=data.stats||{};
-  document.getElementById("avatar").textContent=((base.full_name||base.email||"?")[0]||"?").toUpperCase();
-  document.getElementById("name").textContent=base.full_name||"Faculty Member";
+
+function renderShell(data){
+  const b=data.base||{},p=data.profile||{};
+  document.getElementById("avatar").textContent=((b.full_name||b.email||"?")[0]||"?").toUpperCase();
+  document.getElementById("name").textContent=b.full_name||"Faculty Member";
+  document.getElementById("metaName").textContent=b.full_name||"—";
+  document.getElementById("metaEmail").textContent=b.email||"—";
   document.getElementById("designation").textContent=p.designation||"Faculty Member · Department of Management";
   document.getElementById("code").textContent=p.teacher_code||"FACULTY CODE —";
   document.getElementById("degree").textContent=p.degree||"Degree —";
-  document.getElementById("metaName").textContent=base.full_name||"—";
-  document.getElementById("metaEmail").textContent=base.email||"—";
   document.getElementById("metaDesignation").textContent=p.designation||"—";
   document.getElementById("metaCode").textContent=p.teacher_code||"—";
-  document.getElementById("statClasses").textContent=s.classes_per_week??0;
-  document.getElementById("statCourses").textContent=s.course_count??0;
-  document.getElementById("statBatches").textContent=s.batch_count??0;
-  document.getElementById("statDays").textContent=s.active_day_count??0;
-  document.getElementById("courses").innerHTML=(s.courses||[]).length?s.courses.map(c=>'<span class="chip"><strong>'+esc(c.code)+'</strong><br><span style="font-weight:500;color:var(--text-muted)">'+esc(c.name)+'</span></span>').join(""):'<span class="chip">No assigned course yet</span>';
-  document.getElementById("batches").innerHTML=(s.batches||[]).length?s.batches.map(b=>'<span class="chip">'+esc(b.label)+(b.session?" · "+esc(b.session):"")+'</span>').join(""):'<span class="chip">No assigned batch</span>';
-  document.getElementById("schedule").innerHTML=(data.schedule||[]).length?data.schedule.map(r=>'<div class="schedule-row"><div class="schedule-day">'+esc(r.day)+'</div><div class="schedule-main"><strong>'+esc(r.course_code)+' · '+esc(r.course_name)+'</strong><span>'+esc(r.room_no)+' · '+esc(r.batch_label)+(r.session?" · "+esc(r.session):"")+'</span></div><div class="schedule-time">'+esc(r.time_start_12h)+'–'+esc(r.time_end_12h)+'</div></div>').join(""):'<div class="faculty-note">No routine slots are currently assigned to this faculty code.</div>';
-  document.getElementById("editName").value=base.full_name||"";
+  document.getElementById("editName").value=b.full_name||"";
   document.getElementById("editDegree").value=p.degree||"";
   document.getElementById("editDesignation").value=p.designation||"";
   document.getElementById("editCode").value=p.teacher_code||"";
   document.getElementById("editBio").value=p.bio||"";
 }
+
+function renderFaculty(data){
+  const b=data.base||{},p=data.profile||{},s=data.stats||{};
+  renderShell(data);
+  document.getElementById("statClasses").textContent=s.classes_per_week??0;
+  document.getElementById("statCourses").textContent=s.course_count??0;
+  document.getElementById("statBatches").textContent=s.batch_count??0;
+  document.getElementById("statDays").textContent=s.active_day_count??0;
+  document.getElementById("statHours").textContent=(s.weekly_hours??0)+"h";
+
+  document.getElementById("courses").innerHTML=(s.courses||[]).length
+    ? s.courses.map(c=>'<span class="chip"><strong>'+esc(c.code)+'</strong><br><span style="font-weight:500;color:var(--text-muted)">'+esc(c.name)+'</span></span>').join("")
+    : '<span class="chip">No assigned course</span>';
+
+  document.getElementById("batches").innerHTML=(s.batches||[]).length
+    ? s.batches.map(b=>'<span class="chip">'+esc(b.label)+(b.session?" · "+esc(b.session):"")+'</span>').join("")
+    : '<span class="chip">No assigned batch</span>';
+
+  document.getElementById("rooms").innerHTML=(s.rooms||[]).length
+    ? s.rooms.map(r=>'<div class="room-row"><strong>Room '+esc(r.room)+'</strong><span>'+r.classes+' class'+(r.classes===1?"":"es")+'</span></div>').join("")
+    : '<div class="faculty-note">No room assignment found.</div>';
+
+  const hours=s.weekly_hours??0;
+  document.getElementById("overview").innerHTML='<strong>'+esc(s.classes_per_week??0)+' classes / week</strong><br><span style="font-size:.71rem;color:var(--text-muted)">'+esc(hours)+' teaching hours across '+esc(s.active_day_count??0)+' teaching days.</span>';
+
+  renderTodayPlan(data.schedule||[]);
+  renderWeeklySchedule(data.schedule||[]);
+}
+
+function renderTodayPlan(rows){
+  const today=browserDay();
+  const todayRows=rows.filter(r=>r.day===today).sort((a,b)=>toMinutes(a.time_start)-toMinutes(b.time_start));
+  const next=todayRows.find(r=>toMinutes(r.time_start)>=new Date().getHours()*60+new Date().getMinutes());
+  const title=todayRows.length?(next?"Next: "+next.course_code+" · "+next.time_start_12h:todayRows.length+" class"+(todayRows.length===1?"":"es")+" today"):"No class scheduled today";
+  document.getElementById("todayPlan").innerHTML='<div class="plan-kicker">'+esc(today)+'</div><div class="plan-title">'+esc(title)+'</div><div class="plan-sub">'+(todayRows.length?"Your day plan from the active routine.":"Enjoy a free teaching day.")+'</div><div class="plan-list">'+(todayRows.length?todayRows.map(r=>'<div class="plan-item"><div><strong>'+esc(r.course_code)+' · '+esc(r.course_name)+'</strong><div style="font-size:.66rem;color:var(--text-muted);margin-top:3px">'+esc(r.batch_label)+(r.session?" · "+esc(r.session):"")+'</div></div><span>'+esc(r.time_start_12h)+'–'+esc(r.time_end_12h)+'<br>Room '+esc(r.room_no)+'</span></div>').join(""):'<div class="faculty-note">No class is scheduled in today’s active routine.</div>')+'</div>';
+}
+
+function renderWeeklySchedule(rows){
+  const order={"Sunday":0,"Monday":1,"Tuesday":2,"Wednesday":3,"Thursday":4};
+  const groups={};rows.forEach(r=>(groups[r.day]||(groups[r.day]=[])).push(r));
+  document.getElementById("schedule").innerHTML=days.map(day=>{
+    const list=(groups[day]||[]).sort((a,b)=>toMinutes(a.time_start)-toMinutes(b.time_start));
+    return '<div class="schedule-day"><div class="schedule-day-head"><div class="schedule-day-name">'+day+'</div><div class="schedule-day-count">'+list.length+' class'+(list.length===1?"":"es")+'</div></div>'+(list.length?list.map(r=>'<div class="schedule-row"><div class="schedule-time">'+esc(r.time_start_12h)+'<br>– '+esc(r.time_end_12h)+'</div><div class="schedule-main"><strong>'+esc(r.course_code)+' · '+esc(r.course_name)+'</strong><span>'+esc(r.batch_label)+(r.session?" · "+esc(r.session):"")+'</span></div><div class="schedule-room">Room '+esc(r.room_no)+'</div></div>').join(""):'<div style="padding:12px;font-size:.71rem;color:var(--text-muted)">No teaching class.</div>')+'</div>';
+  }).join("");
+}
+
 function toggleEdit(force){const p=document.getElementById("editPanel");if(force===false){p.classList.remove("show");return}p.classList.toggle("show")}
 async function saveProfile(){
   const msg=document.getElementById("saveMsg");msg.textContent="Saving…";
