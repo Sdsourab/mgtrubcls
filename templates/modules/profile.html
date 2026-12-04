@@ -1,419 +1,235 @@
 {% extends "base.html" %}
-{% block title %}My Profile{% endblock %}
-{% block nav_profile %}active{% endblock %}
-
+{% block title %}Student Profile · UniSync{% endblock %}
+{% block extra_css %}
+<style>
+.student-page{max-width:1120px;margin:0 auto;padding-bottom:40px}
+.student-hero{position:relative;overflow:hidden;border:1px solid rgba(188,111,55,.24);border-radius:26px;padding:28px;background:linear-gradient(135deg,rgba(188,111,55,.13),rgba(205,169,106,.07) 52%,rgba(52,211,153,.06))}
+.student-head{position:relative;z-index:1;display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.student-id{display:flex;gap:18px;align-items:center;min-width:0}
+.student-avatar{width:88px;height:88px;border-radius:24px;background:linear-gradient(135deg,#BC6F37,#CDA96A);display:grid;place-items:center;color:#fff;font-size:2rem;font-weight:900;box-shadow:0 10px 28px rgba(188,111,55,.25)}
+.student-name{font-size:1.85rem;font-weight:900;letter-spacing:-.035em;line-height:1.15}
+.student-sub{margin-top:6px;color:var(--text-secondary);font-size:.9rem}
+.student-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+.student-tag{padding:6px 11px;border-radius:999px;font-size:.71rem;font-weight:800;border:1px solid var(--border);background:rgba(255,255,255,.03)}
+.student-tag.active{color:#34d399;border-color:rgba(52,211,153,.24)}
+.student-tag.id{font-family:var(--font-mono,monospace);color:#a78bfa;border-color:rgba(124,111,255,.25)}
+.student-btn{border:1px solid var(--border);background:var(--bg-card);color:var(--text-primary);padding:10px 15px;border-radius:12px;font-weight:800;cursor:pointer}
+.student-btn.primary{background:linear-gradient(135deg,#BC6F37,#CDA96A);color:#fff;border-color:transparent}
+.student-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+.student-stat{background:var(--bg-card);border:1px solid var(--border);border-radius:18px;padding:18px;text-align:center}
+.student-stat strong{display:block;font-size:1.55rem;font-weight:900;color:var(--terra)}
+.student-stat span{display:block;margin-top:4px;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);font-weight:800}
+.student-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}
+.student-card{background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:21px}
+.student-card h2{margin:0 0 5px;font-size:1.03rem;font-weight:850}
+.student-card p.sub{font-size:.77rem;color:var(--text-muted);margin:0 0 17px}
+.info-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.info-box{padding:14px;border:1px solid var(--border);border-radius:14px;background:rgba(128,128,128,.03)}
+.info-box label{display:block;font-size:.67rem;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);font-weight:800;margin-bottom:5px}
+.info-box strong{font-size:.88rem;word-break:break-word}
+.progress-wrap{margin-top:16px}
+.progress{height:10px;border-radius:999px;background:rgba(128,128,128,.12);overflow:hidden}
+.progress span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#BC6F37,#CDA96A);width:0}
+.day-list{display:grid;gap:10px}
+.day-card{border:1px solid var(--border);border-radius:15px;padding:13px}
+.day-top{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.day-name{font-size:.75rem;font-weight:900;text-transform:uppercase;color:var(--terra)}
+.day-count{font-size:.68rem;color:var(--text-muted)}
+.day-classes{margin-top:10px;display:grid;gap:7px}
+.class-line{display:flex;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:10px;background:rgba(128,128,128,.045)}
+.class-line strong{font-size:.75rem}
+.class-line span{font-size:.68rem;color:var(--text-muted);text-align:right}
+.edit-panel{display:none;margin-top:16px}.edit-panel.show{display:block}
+.student-form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.student-form .full{grid-column:1/-1}
+.student-form label{display:block;font-size:.72rem;color:var(--text-muted);font-weight:800;margin-bottom:6px}
+.student-form input,.student-form select{width:100%;box-sizing:border-box;border:1px solid var(--border);background:var(--bg-surface);color:var(--text-primary);border-radius:11px;padding:10px 11px;font:inherit}
+.role-box{padding:14px;border-radius:14px;background:rgba(188,111,55,.05);border:1px solid rgba(188,111,55,.15);font-size:.75rem;line-height:1.6;color:var(--text-secondary)}
+.role-badge{display:inline-flex;padding:5px 9px;border-radius:999px;background:rgba(188,111,55,.12);color:var(--terra);font-weight:850;font-size:.7rem;margin-bottom:8px}
+@media(max-width:850px){.student-grid{grid-template-columns:1fr}.student-stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.student-hero{padding:22px}.student-name{font-size:1.45rem}.student-avatar{width:70px;height:70px;border-radius:19px;font-size:1.55rem}.info-grid,.student-form{grid-template-columns:1fr}.student-form .full{grid-column:auto}.student-stats{gap:8px}.class-line{flex-direction:column}.class-line span{text-align:left}}
+</style>
+{% endblock %}
 {% block content %}
-<div class="page-wrapper">
-
-  <div class="page-header scroll-reveal">
+<div class="student-page">
+  <div class="page-header" style="margin-bottom:16px">
     <div>
-      <h1 class="page-title">My Profile</h1>
-      <p class="page-sub">Manage your account, role, and academic settings</p>
+      <div class="page-kicker">STUDENT ACCOUNT</div>
+      <h1 class="page-title">Student Profile</h1>
+      <p class="page-sub">Your academic identity, batch status and weekly routine overview.</p>
     </div>
   </div>
 
-  <!-- ── Profile Header Card ──────────────────────────────── -->
-  <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);
-              padding:24px;margin-bottom:18px;display:flex;align-items:center;
-              gap:20px;flex-wrap:wrap;" class="anim-fade-up">
-    <div id="bigAvatar"
-         style="width:72px;height:72px;border-radius:50%;
-                background:linear-gradient(135deg,var(--terra),var(--golden));
-                display:flex;align-items:center;justify-content:center;
-                font-size:2rem;font-weight:800;color:#fff;flex-shrink:0;">?</div>
-    <div style="flex:1;min-width:200px;">
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px;">
-        <div id="profileDisplayName" style="font-size:1.3rem;font-weight:700;">—</div>
-        <span id="headerCrBadge"
-              style="display:none;background:linear-gradient(135deg,#BC6F37,#9A5A2C);
-                     color:white;padding:2px 10px;border-radius:999px;
-                     font-size:0.68rem;font-weight:700;letter-spacing:0.05em;">CR</span>
-      </div>
-      <div id="profileDisplayEmail" style="font-size:0.85rem;color:var(--text-muted);margin-bottom:8px;">—</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <span id="profileDisplayBadge" class="routine-program-tag">—</span>
-        <span id="profileStudentIdDisplay"
-              style="font-size:0.74rem;color:var(--text-muted);
-                     font-family:'JetBrains Mono',monospace;"></span>
-      </div>
-    </div>
-  </div>
-
-  <!-- ── Two-column grid ──────────────────────────────────── -->
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:760px;">
-
-    <!-- Update Name -->
-    <div style="background:var(--bg-card);border:1px solid var(--border);
-                border-radius:var(--radius-lg);padding:22px;">
-      <h3 style="font-size:1rem;font-weight:700;margin-bottom:6px;">✏️ Update Name</h3>
-      <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:16px;">
-        Changes your display name everywhere in the app.
-      </p>
-      <div id="nameMsg" class="hidden"
-           style="margin-bottom:12px;padding:9px 13px;border-radius:var(--radius-sm);font-size:0.82rem;"></div>
-      <div class="form-group" style="margin-bottom:12px;">
-        <label>Full Name</label>
-        <input type="text" id="inp_name" placeholder="Your full name">
-      </div>
-      <button class="btn-primary btn-full" onclick="saveName()">Save Name</button>
-    </div>
-
-    <!-- Academic Info -->
-    <div style="background:var(--bg-card);border:1px solid var(--border);
-                border-radius:var(--radius-lg);padding:22px;">
-      <h3 style="font-size:1rem;font-weight:700;margin-bottom:6px;">🎓 Academic Info</h3>
-      <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:16px;">
-        Changing your year/semester instantly updates your routine.
-        <br><span style="color:var(--terra);font-weight:600;">💡</span>
-        Registration এ দেওয়া info স্বয়ংক্রিয়ভাবে সেভ আছে।
-      </p>
-      <div id="acadMsg" class="hidden"
-           style="margin-bottom:12px;padding:9px 13px;border-radius:var(--radius-sm);font-size:0.82rem;"></div>
-      <div class="form-group" style="margin-bottom:10px;">
-        <label>Program</label>
-        <select id="inp_program" onchange="updateYearOptions()">
-          <option value="BBA">BBA</option>
-          <option value="MBA">MBA</option>
-        </select>
-      </div>
-      <div class="form-row" style="margin-bottom:12px;">
-        <div class="form-group">
-          <label>Year</label>
-          <select id="inp_year"></select>
-        </div>
-        <div class="form-group">
-          <label>Semester</label>
-          <select id="inp_semester">
-            <option value="1">Semester 1</option>
-            <option value="2">Semester 2</option>
-          </select>
+  <section class="student-hero">
+    <div class="student-head">
+      <div class="student-id">
+        <div class="student-avatar" id="avatar">—</div>
+        <div>
+          <div class="student-name" id="name">Loading…</div>
+          <div class="student-sub" id="email">—</div>
+          <div class="student-tags">
+            <span class="student-tag active" id="batchTag">—</span>
+            <span class="student-tag id" id="studentIdTag">Student ID —</span>
+            <span class="student-tag" id="deptTag">Department of Management</span>
+          </div>
         </div>
       </div>
-      <button class="btn-primary btn-full" onclick="saveAcademic()">
-        Save &amp; Refresh Routine
-      </button>
+      <button class="student-btn primary" onclick="toggleEdit()">Edit Student Profile</button>
     </div>
+  </section>
 
+  <div class="student-stats">
+    <div class="student-stat"><strong id="classCount">—</strong><span>Classes / Week</span></div>
+    <div class="student-stat"><strong id="courseCount">—</strong><span>Courses</span></div>
+    <div class="student-stat"><strong id="teachingDays">—</strong><span>Class Days</span></div>
+    <div class="student-stat"><strong id="progressPct">—</strong><span>Program Progress</span></div>
   </div>
 
-  <!-- ── Student ID ────────────────────────────────────────── -->
-  <div style="background:var(--bg-card);border:1px solid var(--border);
-              border-radius:var(--radius-lg);padding:22px;margin-top:16px;max-width:760px;"
-       class="scroll-reveal">
-    <h3 style="font-size:1rem;font-weight:700;margin-bottom:6px;">🪪 Student ID</h3>
-    <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:16px;">
-      Unique university student ID. Required for CR verification.
-    </p>
-    <div id="sidMsg" class="hidden"
-         style="margin-bottom:12px;padding:9px 13px;border-radius:var(--radius-sm);font-size:0.82rem;"></div>
-    <div style="display:flex;gap:10px;align-items:flex-end;">
-      <div class="form-group" style="flex:1;margin:0;">
-        <label>Student ID</label>
-        <input type="text" id="inp_student_id" placeholder="e.g. RU2024BBA001"
-               maxlength="24" oninput="this.value=this.value.toUpperCase()"
-               style="font-family:'JetBrains Mono',monospace;">
+  <div class="student-grid">
+    <section class="student-card">
+      <h2>Academic Identity</h2>
+      <p class="sub">This is your student record used for routine targeting.</p>
+      <div class="info-grid">
+        <div class="info-box"><label>Program</label><strong id="program">—</strong></div>
+        <div class="info-box"><label>Year</label><strong id="year">—</strong></div>
+        <div class="info-box"><label>Semester</label><strong id="semester">—</strong></div>
+        <div class="info-box"><label>Session</label><strong id="session">—</strong></div>
+        <div class="info-box"><label>Student ID</label><strong id="studentId">—</strong></div>
+        <div class="info-box"><label>Account Role</label><strong id="role">—</strong></div>
       </div>
-      <button class="btn-primary" onclick="saveStudentId()"
-              style="padding:10px 18px;white-space:nowrap;">Save ID</button>
+      <div class="progress-wrap">
+        <div style="display:flex;justify-content:space-between;font-size:.72rem;color:var(--text-muted);margin-bottom:7px"><span>Program progress</span><span id="progressLabel">—</span></div>
+        <div class="progress"><span id="progressBar"></span></div>
+      </div>
+    </section>
+
+    <aside style="display:grid;gap:16px;align-content:start">
+      <section class="student-card">
+        <h2>Account Status</h2>
+        <p class="sub">Your current UniSync role and access level.</p>
+        <div class="role-box">
+          <div class="role-badge" id="roleBadge">Student</div>
+          <div id="roleDescription">Student access is active.</div>
+        </div>
+      </section>
+      <section class="student-card">
+        <h2>Routine Snapshot</h2>
+        <p class="sub">Current weekly load from the active routine.</p>
+        <div id="routineSummary" class="role-box">Loading schedule…</div>
+      </section>
+    </aside>
+  </div>
+
+  <section class="student-card" style="margin-top:16px">
+    <h2>Weekly Routine</h2>
+    <p class="sub">Only classes for your selected program, year and semester are shown.</p>
+    <div id="week" class="day-list"><div class="role-box">Loading routine…</div></div>
+  </section>
+
+  <section id="editPanel" class="student-card edit-panel">
+    <h2>Edit Student Profile</h2>
+    <p class="sub">Update your name, academic batch and student ID. These changes affect routine targeting.</p>
+    <div class="student-form">
+      <div><label>Full Name</label><input id="editName" autocomplete="name"></div>
+      <div><label>Student ID</label><input id="editStudentId" maxlength="32"></div>
+      <div><label>Program</label><select id="editProgram"><option value="BBA">BBA</option><option value="MBA">MBA</option></select></div>
+      <div><label>Year</label><select id="editYear"></select></div>
+      <div><label>Semester</label><select id="editSemester"><option value="1">Semester 1</option><option value="2">Semester 2</option></select></div>
     </div>
-  </div>
-
-  <!-- ── Role Switching ────────────────────────────────────── -->
-  <div style="background:var(--bg-card);border:1px solid var(--border);
-              border-radius:var(--radius-lg);padding:22px;margin-top:16px;max-width:760px;"
-       class="scroll-reveal">
-    <h3 style="font-size:1rem;font-weight:700;margin-bottom:6px;">⭐ Role &amp; Permissions</h3>
-    <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:16px;line-height:1.65;">
-      <strong>Student</strong> — notices, exams, class changes দেখতে পাবে।<br>
-      <strong>CR (Class Representative)</strong> — notices তৈরি করতে, class cancel/add করতে,
-      exam schedule publish করতে পারবে।
-    </p>
-    <div id="roleMsg" class="hidden"
-         style="margin-bottom:14px;padding:9px 13px;border-radius:var(--radius-sm);font-size:0.82rem;"></div>
-
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
-      <button id="roleBtnStudent"
-              onclick="switchRole('student')"
-              style="padding:10px 20px;border-radius:var(--radius-md);
-                     border:1px solid var(--border);background:var(--bg-card);
-                     font-weight:600;cursor:pointer;transition:all 0.2s;">
-        👤 Student
-      </button>
-      <button id="roleBtnCr"
-              onclick="switchRole('cr')"
-              style="padding:10px 20px;border-radius:var(--radius-md);
-                     border:1px solid var(--border);background:var(--bg-card);
-                     font-weight:600;cursor:pointer;transition:all 0.2s;">
-        ⭐ Class Representative (CR)
-      </button>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+      <button class="student-btn primary" onclick="saveProfile()">Save Changes</button>
+      <button class="student-btn" onclick="toggleEdit(false)">Cancel</button>
     </div>
-
-    <p style="font-size:0.72rem;color:var(--text-muted);line-height:1.6;
-              padding:10px 13px;background:rgba(188,111,55,0.06);
-              border-radius:var(--radius-sm);border:1px solid rgba(188,111,55,0.15);">
-      ⚠️ CR role তোমার current program/year/semester-এর জন্য প্রযোজ্য।
-      Admin চাইলে CR status revoke করতে পারে।
-    </p>
-  </div>
-
-  <!-- ── Offline Sync Status ───────────────────────────────── -->
-  <div style="background:var(--bg-card);border:1px solid var(--border);
-              border-radius:var(--radius-lg);padding:22px;margin-top:16px;max-width:760px;"
-       class="scroll-reveal">
-    <h3 style="font-size:1rem;font-weight:700;margin-bottom:6px;">📡 Offline Sync Status</h3>
-    <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:14px;">
-      Offline এ করা actions store হয় এবং internet আসলে auto-sync হয়।
-    </p>
-    <div id="syncStatusArea"
-         style="font-size:0.83rem;color:var(--text-secondary);padding:12px 14px;
-                background:rgba(188,111,55,0.05);border-radius:var(--radius-sm);
-                border:1px solid var(--border);">
-      Checking…
-    </div>
-    <button onclick="manualSync()"
-            style="margin-top:12px;padding:9px 18px;border-radius:var(--radius-md);
-                   border:1px solid var(--border);background:var(--bg-card);
-                   font-weight:600;font-size:0.83rem;cursor:pointer;">
-      🔄 Sync Now
-    </button>
-  </div>
-
-  <!-- ── Email Notifications Info ─────────────────────────── -->
-  <div style="background:rgba(188,111,55,0.06);border:1px solid rgba(188,111,55,0.18);
-              border-radius:var(--radius-lg);padding:20px 22px;
-              margin-top:16px;max-width:760px;" class="scroll-reveal">
-    <h3 style="font-size:0.95rem;font-weight:700;margin-bottom:8px;">📧 Email Notifications</h3>
-    <p style="font-size:0.82rem;color:var(--text-muted);line-height:1.65;">
-      প্রতিদিন <strong style="color:var(--terra);">সন্ধ্যা ৭টায়</strong> ইমেইলে পাঠানো হবে:<br>
-      • <strong>আগামীকালের ক্লাস সিডিউল</strong><br>
-      • <strong>পেন্ডিং টাস্কের তালিকা</strong><br><br>
-      ক্লাস শুরুর <strong style="color:var(--terra);">৩০ মিনিট পরে</strong> join না করলে
-      class alert email আসবে।
-    </p>
-  </div>
-
+    <div id="saveMsg" style="margin-top:10px;font-size:.78rem"></div>
+  </section>
 </div>
 {% endblock %}
-
 {% block extra_js %}
 <script>
-let _user = null;
-
-document.addEventListener('DOMContentLoaded', async () => {
-  UniSync.requireAuth();
-  _user = UniSync.getUser();
-  if (!_user) return;
-
-  // Header
-  const initials = ((_user.full_name || _user.email || '?')[0] || '?').toUpperCase();
-  document.getElementById('bigAvatar').textContent           = initials;
-  document.getElementById('profileDisplayName').textContent  = _user.full_name || '—';
-  document.getElementById('profileDisplayEmail').textContent = _user.email     || '—';
-  document.getElementById('profileDisplayBadge').textContent =
-    `${_user.program || 'BBA'} · Year ${_user.year || 1} · Sem ${_user.semester || 1}`;
-
-  if (_user.student_id) {
-    document.getElementById('profileStudentIdDisplay').textContent = `ID: ${_user.student_id}`;
+let student=null;
+function tok(){return localStorage.getItem("us_token")||""}
+function headers(){return {"Authorization":"Bearer "+tok(),"Content-Type":"application/json"}}
+function esc(v){return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
+document.addEventListener("DOMContentLoaded",async()=>{
+  if(!UniSync.requireAuth())return;
+  const u=UniSync.getUser();
+  if(!u)return;
+  if(u.role==="teacher"||u.role==="admin"){window.location.replace("/teachers/profile");return}
+  try{
+    const res=await fetch("/auth/api/profile",{headers:{"Authorization":"Bearer "+tok()}});
+    const data=await res.json();
+    if(!res.ok||!data.success)throw new Error(data.error||"Profile unavailable");
+    student=data.data||u;
+    localStorage.setItem("us_user",JSON.stringify(Object.assign({},u,student)));
+    renderStudent(student);
+    await renderRoutine(student);
+  }catch(err){
+    student=u;renderStudent(student);
+    document.getElementById("week").innerHTML='<div class="role-box">Profile loaded locally, but the latest server data could not be fetched.</div>';
   }
-
-  if (_user.role === 'cr' || _user.role === 'admin') {
-    document.getElementById('headerCrBadge').style.display = 'inline-block';
-  }
-
-  // Form defaults
-  document.getElementById('inp_name').value        = _user.full_name  || '';
-  document.getElementById('inp_program').value     = _user.program    || 'BBA';
-  document.getElementById('inp_student_id').value  = _user.student_id || '';
-  updateYearOptions();
-  document.getElementById('inp_year').value        = _user.year       || 1;
-  document.getElementById('inp_semester').value    = _user.semester   || 1;
-
-  // Role buttons
-  _markRoleBtn(_user.role || 'student');
-
-  // Sync status
-  await _refreshSyncStatus();
 });
-
-// ── Year options ─────────────────────────────────────────────
-function updateYearOptions() {
-  const prog = document.getElementById('inp_program').value;
-  const max  = prog === 'BBA' ? 4 : 2;
-  const cur  = parseInt(document.getElementById('inp_year').value) || 1;
-  const sel  = document.getElementById('inp_year');
-  sel.innerHTML = '';
-  for (let i = 1; i <= max; i++) {
-    sel.innerHTML += `<option value="${i}" ${i === Math.min(cur, max) ? 'selected' : ''}>Year ${i}</option>`;
-  }
+function renderStudent(p){
+  const initial=((p.full_name||p.email||"?")[0]||"?").toUpperCase();
+  const program=p.program||"BBA",year=Number(p.year||1),sem=Number(p.semester||1);
+  document.getElementById("avatar").textContent=initial;
+  document.getElementById("name").textContent=p.full_name||"Student";
+  document.getElementById("email").textContent=p.email||"";
+  document.getElementById("batchTag").textContent=program+" · Year "+year+" · Semester "+sem;
+  document.getElementById("studentIdTag").textContent="Student ID "+(p.student_id||"Not set");
+  document.getElementById("deptTag").textContent=p.dept||"Department of Management";
+  document.getElementById("program").textContent=program;
+  document.getElementById("year").textContent="Year "+year;
+  document.getElementById("semester").textContent="Semester "+sem;
+  document.getElementById("session").textContent=p.batch||"Session not set";
+  document.getElementById("studentId").textContent=p.student_id||"Not set";
+  document.getElementById("role").textContent=p.role==="cr"?"Class Representative":(p.role||"Student");
+  document.getElementById("roleBadge").textContent=p.role==="cr"?"Class Representative (CR)":"Student";
+  document.getElementById("roleDescription").textContent=p.role==="cr"?"CR access is active for your batch.":"Student access is active. Your routine and notices follow your batch.";
+  const maxYears=program==="BBA"?4:2,pct=Math.min(100,Math.round(((year-1)+(sem===2?.5:0))/maxYears*100));
+  document.getElementById("progressPct").textContent=pct+"%";
+  document.getElementById("progressLabel").textContent=pct+"%";
+  document.getElementById("progressBar").style.width=pct+"%";
+  document.getElementById("editName").value=p.full_name||"";
+  document.getElementById("editStudentId").value=p.student_id||"";
+  document.getElementById("editProgram").value=program;
+  document.getElementById("editSemester").value=sem;
+  populateYears(program,year);
 }
-
-// ── Save name ────────────────────────────────────────────────
-async function saveName() {
-  const name  = document.getElementById('inp_name').value.trim();
-  const msgEl = document.getElementById('nameMsg');
-  if (!name) { _msg(msgEl, 'Name cannot be empty', 'error'); return; }
-  try {
-    const res  = await fetch('/auth/api/profile', {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ user_id: _user.id, full_name: name }),
-    });
-    const data = await res.json();
-    if (data.success) {
-      _user.full_name = name;
-      localStorage.setItem('us_user', JSON.stringify(_user));
-      document.getElementById('bigAvatar').textContent          = name[0].toUpperCase();
-      document.getElementById('profileDisplayName').textContent = name;
-      UniSync.hydrateUI();
-      _msg(msgEl, '✅ Name updated!', 'success');
-    } else {
-      _msg(msgEl, data.error || 'Update failed', 'error');
-    }
-  } catch { _msg(msgEl, 'Connection error', 'error'); }
+function populateYears(program,current){
+  const max=program==="BBA"?4:2,sel=document.getElementById("editYear");
+  sel.innerHTML=Array.from({length:max},(_,i)=>i+1).map(y=>'<option value="'+y+'" '+(y===Number(current)?"selected":"")+'>Year '+y+'</option>').join("");
 }
-
-// ── Save academic info ───────────────────────────────────────
-async function saveAcademic() {
-  const program  = document.getElementById('inp_program').value;
-  const year     = parseInt(document.getElementById('inp_year').value);
-  const semester = parseInt(document.getElementById('inp_semester').value);
-  const msgEl    = document.getElementById('acadMsg');
-  try {
-    const res  = await fetch('/auth/api/profile', {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ user_id: _user.id, program, year, semester }),
-    });
-    const data = await res.json();
-    if (data.success) {
-      _user.program = program; _user.year = year; _user.semester = semester;
-      localStorage.setItem('us_user', JSON.stringify(_user));
-      document.getElementById('profileDisplayBadge').textContent =
-        `${program} · Year ${year} · Sem ${semester}`;
-      UniSync.hydrateUI();
-      _msg(msgEl, '✅ Updated! Routine refreshed.', 'success');
-    } else {
-      _msg(msgEl, data.error || 'Update failed', 'error');
-    }
-  } catch { _msg(msgEl, 'Connection error', 'error'); }
+document.getElementById("editProgram").addEventListener("change",()=>populateYears(document.getElementById("editProgram").value,1));
+async function renderRoutine(p){
+  const days=["Sunday","Monday","Tuesday","Wednesday","Thursday"];
+  let results=[];
+  try{
+    results=await Promise.all(days.map(async day=>{
+      const q=new URLSearchParams({day,program:p.program||"BBA",year:String(p.year||1),semester:String(p.semester||1)});
+      const res=await fetch("/academic/api/routine?"+q.toString());
+      const d=await res.json();
+      return {day,rows:d.data||[]};
+    }));
+  }catch(e){results=days.map(day=>({day,rows:[]}))}
+  let total=0,courses=new Set(),active=0;
+  document.getElementById("week").innerHTML=results.map(({day,rows})=>{
+    total+=rows.length;rows.forEach(r=>courses.add(r.course_code));if(rows.length)active++;
+    return '<div class="day-card"><div class="day-top"><div class="day-name">'+day+'</div><div class="day-count">'+rows.length+' class'+(rows.length===1?"":"es")+'</div></div><div class="day-classes">'+(rows.length?rows.map(r=>'<div class="class-line"><strong>'+esc(r.course_code)+' · '+esc(r.course_name)+'</strong><span>'+esc(r.time_start_12h||r.time_start)+'–'+esc(r.time_end_12h||r.time_end)+' · Room '+esc(r.room_no)+'</span></div>').join(""):'<div style="font-size:.72rem;color:var(--text-muted)">No class scheduled</div>')+'</div></div>';
+  }).join("");
+  document.getElementById("classCount").textContent=total;
+  document.getElementById("courseCount").textContent=courses.size;
+  document.getElementById("teachingDays").textContent=active;
+  document.getElementById("routineSummary").innerHTML="<strong>"+total+" classes</strong><br><span style='font-size:.72rem;color:var(--text-muted)'>Across "+active+" teaching day"+(active===1?"":"s")+" in the active 22 Nov 2026 routine.</span>";
 }
-
-// ── Save student ID ──────────────────────────────────────────
-async function saveStudentId() {
-  const sid   = document.getElementById('inp_student_id').value.trim().toUpperCase();
-  const msgEl = document.getElementById('sidMsg');
-  if (!sid) { _msg(msgEl, 'Enter a Student ID', 'error'); return; }
-  try {
-    const res  = await fetch('/auth/api/profile', {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ user_id: _user.id, student_id: sid }),
-    });
-    const data = await res.json();
-    if (data.success) {
-      _user.student_id = sid;
-      localStorage.setItem('us_user', JSON.stringify(_user));
-      document.getElementById('profileStudentIdDisplay').textContent = `ID: ${sid}`;
-      _msg(msgEl, '✅ Student ID saved!', 'success');
-    } else {
-      _msg(msgEl, data.error || 'Could not save', 'error');
-    }
-  } catch { _msg(msgEl, 'Connection error', 'error'); }
+function toggleEdit(force){const p=document.getElementById("editPanel");if(force===false){p.classList.remove("show");return}p.classList.toggle("show")}
+async function saveProfile(){
+  const msg=document.getElementById("saveMsg");msg.textContent="Saving…";
+  const payload={full_name:document.getElementById("editName").value.trim(),student_id:document.getElementById("editStudentId").value.trim().toUpperCase(),program:document.getElementById("editProgram").value,year:Number(document.getElementById("editYear").value),semester:Number(document.getElementById("editSemester").value)};
+  try{
+    const res=await fetch("/auth/api/profile",{method:"PATCH",headers:headers(),body:JSON.stringify(payload)});
+    const data=await res.json();if(!res.ok||!data.success)throw new Error(data.error||"Could not save");
+    msg.style.color="var(--success,#38A169)";msg.textContent="Saved. Refreshing your profile…";setTimeout(()=>location.reload(),700);
+  }catch(err){msg.style.color="var(--danger,#C53030)";msg.textContent=err.message||"Save failed."}
 }
-
-// ── Role switching ───────────────────────────────────────────
-async function switchRole(newRole) {
-  const msgEl = document.getElementById('roleMsg');
-  _msg(msgEl, 'Updating…', 'info');
-  try {
-    const res  = await fetch('/auth/api/profile', {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        user_id: _user.id, role: newRole,
-        program: _user.program, year: _user.year, semester: _user.semester,
-      }),
-    });
-    const data = await res.json();
-    if (data.success) {
-      _user.role = newRole;
-      localStorage.setItem('us_user', JSON.stringify(_user));
-      _markRoleBtn(newRole);
-
-      // Show/hide CR badge in header
-      const badge = document.getElementById('headerCrBadge');
-      if (badge) badge.style.display = (newRole === 'cr' || newRole === 'admin') ? 'inline-block' : 'none';
-
-      // Show/hide CR nav items
-      document.querySelectorAll('.cr-only').forEach(el => {
-        el.classList.toggle('hidden', newRole !== 'cr' && newRole !== 'admin');
-      });
-
-      const label = newRole === 'cr' ? 'Class Representative (CR)' : 'Student';
-      _msg(msgEl, `✅ Role changed to ${label}. Reloading…`, 'success');
-      setTimeout(() => location.reload(), 1800);
-    } else {
-      _msg(msgEl, data.error || 'Failed to update role', 'error');
-    }
-  } catch { _msg(msgEl, 'Connection error', 'error'); }
-}
-
-function _markRoleBtn(role) {
-  const s = document.getElementById('roleBtnStudent');
-  const c = document.getElementById('roleBtnCr');
-  const active = 'background:linear-gradient(135deg,var(--terra),var(--golden));color:white;border-color:transparent;';
-  const idle   = 'background:var(--bg-card);color:var(--text-primary);border:1px solid var(--border);';
-  if (s) s.style.cssText = (role === 'student' ? active : idle) + 'padding:10px 20px;border-radius:var(--radius-md);font-weight:600;cursor:pointer;transition:all 0.2s;';
-  if (c) c.style.cssText = (role === 'cr' || role === 'admin' ? active : idle) + 'padding:10px 20px;border-radius:var(--radius-md);font-weight:600;cursor:pointer;transition:all 0.2s;';
-}
-
-// ── Offline sync status ──────────────────────────────────────
-async function _refreshSyncStatus() {
-  const el = document.getElementById('syncStatusArea');
-  if (!el) return;
-  try {
-    const pending = await OfflineSync.getPending();
-    if (!pending.length) {
-      el.innerHTML = '<span style="color:var(--success,#38A169);">✅ All synced — no pending actions</span>';
-    } else {
-      const groups = pending.reduce((acc, a) => {
-        acc[a.type] = (acc[a.type] || 0) + 1; return acc;
-      }, {});
-      const lines = Object.entries(groups)
-        .map(([t, n]) => `• ${n}× ${t.replace(/_/g,' ')}`)
-        .join('<br>');
-      el.innerHTML = `<span style="color:var(--terra);font-weight:700;">⏳ ${pending.length} pending</span>
-        <br><span style="font-size:0.76rem;color:var(--text-muted);">${lines}</span>`;
-    }
-  } catch {
-    el.textContent = 'Could not read sync queue.';
-  }
-}
-
-async function manualSync() {
-  if (!navigator.onLine) {
-    UniSync.toast('📡 You are offline — cannot sync right now', 'warning');
-    return;
-  }
-  UniSync.toast('🔄 Syncing…', 'info', 2000);
-  await OfflineSync.syncNow();
-  await _refreshSyncStatus();
-}
-
-// ── Shared helper ────────────────────────────────────────────
-function _msg(el, msg, type) {
-  el.innerHTML = msg;
-  const MAP = {
-    success: 'rgba(56,161,105,0.12)',
-    error:   'rgba(229,62,62,0.10)',
-    info:    'rgba(205,169,106,0.10)',
-    warning: 'rgba(237,137,54,0.10)',
-  };
-  const COLORS = {
-    success: '#276749', error: '#C53030', info: 'var(--terra)', warning: '#C05621'
-  };
-  el.style.background = MAP[type]    || MAP.info;
-  el.style.color      = COLORS[type] || COLORS.info;
-  el.classList.remove('hidden');
-  if (type !== 'info') setTimeout(() => el.classList.add('hidden'), 6000);
-}
-
-function showMsg(el, msg, type) { _msg(el, msg, type); }
 </script>
 {% endblock %}
