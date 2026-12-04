@@ -168,11 +168,54 @@
 <script>
 const FM = {
   token(){ return localStorage.getItem('us_token') || ''; },
+  refreshToken(){ return localStorage.getItem('us_refresh_token') || ''; },
   user(){ try{return JSON.parse(localStorage.getItem('us_user')||'null')}catch(e){return null} },
-  async api(url, options={}) {
-    const opts = {...options, headers:{...(options.headers||{}), 'Authorization':'Bearer '+FM.token()}};
-    const res = await fetch(url, opts);
-    const data = await res.json().catch(()=>({error:'Invalid server response'}));
+
+  async refreshSession(){
+    if (window.UniSync && typeof UniSync.refreshSession === 'function') {
+      return await UniSync.refreshSession();
+    }
+    const rt = this.refreshToken();
+    if (!rt) return false;
+    try{
+      const res = await fetch('/auth/api/refresh',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({refresh_token:rt}),
+        cache:'no-store'
+      });
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok || !data.success || !data.access_token) return false;
+      localStorage.setItem('us_token',data.access_token);
+      if(data.refresh_token) localStorage.setItem('us_refresh_token',data.refresh_token);
+      if(data.user) localStorage.setItem('us_user',JSON.stringify(data.user));
+      return true;
+    }catch(e){ return false; }
+  },
+
+  async api(url, options={}, canRefresh=true) {
+    const baseHeaders = {...(options.headers||{})};
+    if (!baseHeaders.Authorization) baseHeaders.Authorization='Bearer '+this.token();
+
+    const opts = {...options, headers:baseHeaders};
+    let res = await fetch(url, opts);
+    let data = await res.json().catch(()=>({error:'Invalid server response'}));
+
+    if(res.status===401 && canRefresh){
+      const refreshed = await this.refreshSession();
+      if(refreshed){
+        const retryHeaders = {...(options.headers||{}), Authorization:'Bearer '+this.token()};
+        res = await fetch(url,{...options,headers:retryHeaders});
+        data = await res.json().catch(()=>({error:'Invalid server response'}));
+      }
+    }
+
+    if(res.status===401){
+      const next = encodeURIComponent(window.location.pathname+window.location.search);
+      window.location.replace('/auth/login?next='+next);
+      throw new Error('Session expired. Redirecting to sign in…');
+    }
+
     if(!res.ok) throw new Error(data.error || 'Request failed');
     return data;
   }
@@ -190,11 +233,24 @@ function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;',
 function selectedLabel(sel,id){const o=document.querySelector('#'+id+' option:checked');return o?o.textContent:'';}
 
 async function boot(){
-  const u=FM.user();
-  if(!u || !FM.token() || !['teacher','admin'].includes(u.role)){location.href='/auth/login';return;}
+  if(!FM.token()){
+    const next=encodeURIComponent(window.location.pathname+window.location.search);
+    location.replace('/auth/login?next='+next);
+    return;
+  }
+
   try{
+    // Try the current session first; FM.api() will refresh it on 401.
     CATALOG=await FM.api('/faculty/api/catalog');
-    document.getElementById('fmRole').textContent=u.role==='admin'?'ADMIN':'FACULTY';
+
+    // Do not trust stale localStorage role data. The authenticated API
+    // tells us the verified role/faculty code for this session.
+    const current=FM.user()||{};
+    const verifiedUser={...current, role:CATALOG.role||current.role||'teacher'};
+    if(CATALOG.teacher_code) verifiedUser.teacher_code=CATALOG.teacher_code;
+    localStorage.setItem('us_user',JSON.stringify(verifiedUser));
+
+    document.getElementById('fmRole').textContent=CATALOG.role==='admin'?'ADMIN':'FACULTY';
     document.getElementById('fmRole').classList.remove('hidden');
 
     const programs=[...new Set(CATALOG.batches.map(b=>b.program))];
