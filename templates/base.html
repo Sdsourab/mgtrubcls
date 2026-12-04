@@ -550,7 +550,11 @@
     // The current page remains stable; the new worker will control future navigations.
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       window.__unisyncSwControllerChanged = true;
-      console.log('[UniSync SW] Controller changed — page reload intentionally skipped.');
+      console.log('[UniSync SW] Controller changed — automatic reload skipped.');
+      if (window.__unisyncSwUpdateRequested) {
+        window.__unisyncSwUpdateRequested = false;
+        setTimeout(function () { window.location.reload(); }, 300);
+      }
     });
   });
 
@@ -585,11 +589,12 @@
 
   // 4. Update toast
   function _showUpdateToast(newWorker) {
-    if (window.UniSync && UniSync.toast) {
-      UniSync.toast('🔄 Update available — tap to refresh', 'info', 10000, function () {
-        newWorker.postMessage({ type: 'SKIP_WAITING' });
-      });
-      return;
+    // Use a real clickable update banner. UniSync.toast does not accept
+    // callbacks, so relying on a fourth argument silently failed before.
+    // The banner only activates a waiting worker when the user explicitly clicks.
+    if (window.__unisyncUpdateBanner) {
+      window.__unisyncUpdateBanner.remove();
+      window.__unisyncUpdateBanner = null;
     }
     var t = document.createElement('div');
     t.style.cssText = 'position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);' +
@@ -600,8 +605,12 @@
       '<button style="background:#FCF5E8;color:#3C2A21;border:none;border-radius:6px;' +
       'padding:.35rem .85rem;cursor:pointer;font-weight:600">Refresh</button>';
     t.querySelector('button').addEventListener('click', function () {
-      newWorker.postMessage({ type: 'SKIP_WAITING' }); t.remove();
+      window.__unisyncSwUpdateRequested = true;
+      newWorker.postMessage({ type: 'SKIP_WAITING' });
+      t.remove();
+      setTimeout(function () { window.location.reload(); }, 700);
     });
+    window.__unisyncUpdateBanner = t;
     document.body.appendChild(t);
     setTimeout(function () { t.remove(); }, 12000);
   }
