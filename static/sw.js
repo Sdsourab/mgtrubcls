@@ -7,7 +7,7 @@
  *  - notificationclick routes user to the correct URL
  */
 
-const CACHE_VERSION = 'v4.3-recovery';
+const CACHE_VERSION = 'v4.4-auth-recovery';
 const CACHE_NAME    = 'unisync-' + CACHE_VERSION;
 const OFFLINE_URL   = '/offline';
 
@@ -81,7 +81,13 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') return;
   if (!req.url.startsWith(self.location.origin)) return;
 
-  // Static assets → Cache First
+  // Core authentication JavaScript must update quickly. Use network-first
+  // so stale browser cache cannot keep an old auth/session implementation alive.
+  if (path === '/static/js/main.js') {
+    e.respondWith(networkFirst(req)); return;
+  }
+
+  // Other static assets → Cache First
   if (path.startsWith('/static/') || path === '/manifest.json') {
     e.respondWith(cacheFirst(req)); return;
   }
