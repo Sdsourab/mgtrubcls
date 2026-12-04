@@ -60,7 +60,7 @@
   <div class="fm-tabs">
     <button class="fm-tab active" onclick="fmTab('routine',this)">🗓 Routine Manager</button>
     <button class="fm-tab" onclick="fmTab('rooms',this)">🏫 Room Manager</button>
-    <button class="fm-tab" onclick="fmTab('changes',this)">🔄 Class Changes</button>
+    <button class="fm-tab" onclick="fmTab('changes',this)">🛠 Class Management</button>
   </div>
 
   <section id="fm-routine" class="fm-panel active">
@@ -255,7 +255,13 @@ let CATALOG=null, ROUTINES=[], currentEdit=null;
 function msg(id,text,ok=true){const e=document.getElementById(id);if(!e)return;e.textContent=text;e.className='fm-msg show '+(ok?'ok':'err');}
 function fillSelect(id, items, value='', textFn=x=>x){
   const el=document.getElementById(id); if(!el)return;
-  el.innerHTML=items.map(x=>'<option value="'+String(valueOf(x)).replace(/"/g,'&quot;')+'">'+escapeHtml(textFn(x))+'</option>').join('');
+  el.innerHTML=items.map(x=>{
+    const label=String(textFn(x));
+    const raw=valueOf(x);
+    const val=(raw!=='' && raw!=null)?String(raw):label;
+    const selected=(String(value)===val || String(value)===label)?' selected':'';
+    return '<option value="'+val.replace(/"/g,'&quot;')+'"'+selected+'>'+escapeHtml(label)+'</option>';
+  }).join('');
 }
 function valueOf(x){return typeof x==='object'?(x.code||x.id||x.value||''):x}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
