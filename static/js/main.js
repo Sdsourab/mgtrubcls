@@ -88,6 +88,8 @@ const UniSync = (() => {
     const user = passedUser || getUser();
     if (!user) return;
 
+    syncAccountNavigation(user);
+
     const initial = ((user.full_name || user.email || '?')[0] || '?').toUpperCase();
 
     const els = {
@@ -133,6 +135,27 @@ const UniSync = (() => {
 
   function openProfile() {
     window.location.href = profilePath();
+  }
+
+  function syncAccountNavigation(user = getUser()) {
+    const role = user?.role || 'student';
+    const isFaculty = role === 'teacher' || role === 'admin';
+    const path = isFaculty ? '/teachers/profile' : '/auth/profile';
+    const label = isFaculty ? 'Faculty Profile' : 'Student Profile';
+
+    const account = document.getElementById('navAccountProfile');
+    const accountLabel = document.getElementById('navAccountLabel');
+    if (account) account.setAttribute('href', path);
+    if (accountLabel) accountLabel.textContent = label;
+
+    const footerCard = document.getElementById('sidebarUserCard');
+    if (footerCard) footerCard.setAttribute('href', path);
+
+    const mobileAvatar = document.getElementById('mobileAvatar');
+    if (mobileAvatar) mobileAvatar.setAttribute('href', path);
+
+    const mobileBottomProfile = document.getElementById('mobileBottomProfile');
+    if (mobileBottomProfile) mobileBottomProfile.setAttribute('href', path);
   }
 
   async function syncVerifiedUser() {
@@ -225,18 +248,24 @@ const UniSync = (() => {
       });
     });
 
+    const accountLink = document.getElementById('navAccountProfile');
+    if (accountLink) {
+      accountLink.addEventListener('click', (event) => {
+        event.preventDefault();
+        openProfile();
+      });
+    }
+
     const sidebarCard = document.getElementById('sidebarUserCard');
     if (sidebarCard) {
       sidebarCard.addEventListener('click', (event) => {
         event.preventDefault();
         openProfile();
       });
-      sidebarCard.setAttribute('href', profilePath());
     }
 
     const mobileBottomProfile = document.getElementById('mobileBottomProfile');
     if (mobileBottomProfile) {
-      mobileBottomProfile.setAttribute('href', profilePath());
       mobileBottomProfile.addEventListener('click', (event) => {
         event.preventDefault();
         openProfile();
@@ -245,19 +274,19 @@ const UniSync = (() => {
 
     const mobileAvatar = document.getElementById('mobileAvatar');
     if (mobileAvatar) {
-      mobileAvatar.setAttribute('href', profilePath());
       mobileAvatar.addEventListener('click', (event) => {
         event.preventDefault();
         openProfile();
       });
     }
 
+    syncAccountNavigation();
+
     syncVerifiedUser().then((verified) => {
-      if (!verified) return;
-      const path = profilePath(verified);
-      if (sidebarCard) sidebarCard.setAttribute('href', path);
-      if (mobileAvatar) mobileAvatar.setAttribute('href', path);
-      if (mobileBottomProfile) mobileBottomProfile.setAttribute('href', path);
+      if (verified) {
+        hydrateUI(verified);
+        syncAccountNavigation(verified);
+      }
     });
   });
 
