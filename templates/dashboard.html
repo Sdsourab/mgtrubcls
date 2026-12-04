@@ -332,27 +332,31 @@ document.addEventListener('DOMContentLoaded', function () {
   _user = UniSync.getUser();
   if (!_user) return;
 
-  // ── Profile incomplete → redirect to register ──────────────
+  // ── Role-aware dashboard startup ───────────────────────────
+  // Teachers can use the Dashboard normally. Never auto-redirect a teacher
+  // to the Faculty Profile from here.
   var _role = _user.role || 'student';
-  var _profileComplete = _role === 'teacher'
-    ? !!_user.full_name
-    : !!(_user.full_name && _user.program && _user.year && _user.semester);
 
-  if (!_profileComplete) {
-    UniSync.toast('Please complete your profile first.', 'info', 2500);
-    setTimeout(function() {
-      window.location.href = _role === 'teacher' ? '/auth/register?role=teacher' : '/auth/register';
-    }, 1200);
-    return;
+  // Students/CRs need their academic batch information for the dashboard.
+  // Teachers/admins can enter the dashboard without being redirected.
+  if (_role === 'student' || _role === 'cr') {
+    var _profileComplete = !!(
+      _user.full_name && _user.program && _user.year && _user.semester
+    );
+
+    if (!_profileComplete) {
+      UniSync.toast('Please complete your profile first.', 'info', 2500);
+      setTimeout(function() {
+        window.location.href = '/auth/register';
+      }, 1200);
+      return;
+    }
   }
 
-  // ── Teacher → their own profile page ───────────────────────
-  if (_role === 'teacher') {
-    window.location.replace('/teachers/profile');
-    return;
-  }
-
-  document.getElementById('statProgram').textContent = _user.program || 'BBA';
+  document.getElementById('statProgram').textContent =
+    _role === 'teacher' || _role === 'admin'
+      ? 'Department of Management'
+      : (_user.program || 'BBA');
   document.getElementById('statYearSem').textContent =
     'Year ' + (_user.year || 1) + ' · Semester ' + (_user.semester || 1);
 
