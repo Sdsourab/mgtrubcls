@@ -224,14 +224,6 @@
         <span>Student Profile</span>
       </a>
 
-      <a href="/teachers/profile" class="nav-item teacher-only hidden">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
-          <path d="M6 12v5c3 3 9 3 12 0v-5"/>
-        </svg>
-        <span>Faculty Profile</span>
-      </a>
-
       <!-- BECOME CR: only shown for students (not cr/admin/teacher) -->
       <a href="/auth/become-cr" class="nav-item student-only {% block nav_become_cr %}{% endblock %}"
          id="navBecomeCR"
@@ -320,7 +312,7 @@
     </button>
     <div class="mobile-logo" aria-label="UniSync">UniSync</div>
     <div class="mobile-user-avatar" id="mobileAvatar"
-         onclick="window.location.href='/auth/profile'"
+         onclick="event.preventDefault(); window.location.href=(UniSync.getUser()?.role==='teacher'||UniSync.getUser()?.role==='admin'?'/teachers/profile':'/auth/profile')"
          role="button" tabindex="0" aria-label="Profile">?</div>
   </header>
 
@@ -398,7 +390,7 @@
       </svg>
       <span>Planner</span>
     </a>
-    <a href="/auth/profile" class="mob-nav-item {% block mob_profile %}{% endblock %}">
+    <a href="/auth/profile" onclick="event.preventDefault(); window.location.href=(UniSync.getUser()?.role==='teacher'||UniSync.getUser()?.role==='admin'?'/teachers/profile':'/auth/profile')" class="mob-nav-item {% block mob_profile %}{% endblock %}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
         <circle cx="12" cy="7" r="4"/>
