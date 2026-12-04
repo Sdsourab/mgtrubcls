@@ -176,14 +176,25 @@
               document.getElementById('loginContainer').style.display = '';
             }
           }).catch(() => {
-            // Keep the existing session available when the refresh request itself cannot reach the server.
-            window.location.replace('/dashboard');
+            // Do not silently send a protected page back to Dashboard when
+            // refresh cannot reach the server. Show the normal login form.
+            localStorage.removeItem('us_token');
+            localStorage.removeItem('us_refresh_token');
+            localStorage.removeItem('us_user');
+            document.getElementById('autoLoginOverlay').style.display = 'none';
+            document.getElementById('loginContainer').style.display = '';
           });
           return;
         }
 
-        window.location.replace('/dashboard');
-        return; // keep overlay visible while redirecting
+        // A legacy session without a refresh token is not trusted for
+        // automatic dashboard navigation. Let the user sign in normally.
+        localStorage.removeItem('us_token');
+        localStorage.removeItem('us_refresh_token');
+        localStorage.removeItem('us_user');
+        document.getElementById('autoLoginOverlay').style.display = 'none';
+        document.getElementById('loginContainer').style.display = '';
+        return;
       }
     } catch(e) {}
 
