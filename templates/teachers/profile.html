@@ -243,9 +243,10 @@ document.addEventListener("DOMContentLoaded",async()=>{
 
 async function loadRoutineFallback(user){
   try{
+    const nativeFetch = window.__unisyncNativeFetch || window.fetch.bind(window);
     const [mapRes,routineRes]=await Promise.all([
-      fetch("/academic/api/mappings",{cache:"no-store"}),
-      fetch("/academic/api/routine",{cache:"no-store"})
+      nativeFetch("/academic/api/mappings",{cache:"no-store"}),
+      nativeFetch("/academic/api/routine",{cache:"no-store"})
     ]);
     const mapJson=await mapRes.json(), routineJson=await routineRes.json();
     const maps=mapJson.data||[], allRows=routineJson.data||[];
