@@ -7,7 +7,7 @@
  *  - notificationclick routes user to the correct URL
  */
 
-const CACHE_VERSION = 'v4.5-stable-navigation';
+const CACHE_VERSION = 'v4.6-faculty-navigation-final';
 const CACHE_NAME    = 'unisync-' + CACHE_VERSION;
 const OFFLINE_URL   = '/offline';
 
