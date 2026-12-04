@@ -216,12 +216,20 @@
 
       <div class="nav-section-label">Account</div>
 
-      <a href="/auth/profile" class="nav-item {% block nav_profile %}{% endblock %}">
+      <a href="/auth/profile" class="nav-item student-only {% block nav_profile %}{% endblock %}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
           <circle cx="12" cy="7" r="4"/>
         </svg>
-        <span>My Profile</span>
+        <span>Student Profile</span>
+      </a>
+
+      <a href="/teachers/profile" class="nav-item teacher-only hidden {% block nav_teacher %}{% endblock %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+          <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+        </svg>
+        <span>Faculty Profile</span>
       </a>
 
       <!-- BECOME CR: only shown for students (not cr/admin/teacher) -->
@@ -282,7 +290,7 @@
     <!-- User footer -->
     <div class="sidebar-footer">
       <div class="user-card" id="sidebarUserCard"
-           onclick="window.location.href='/auth/profile'"
+           onclick="window.location.href=(UniSync.getUser()?.role==='teacher'?'/teachers/profile':'/auth/profile')"
            role="button" tabindex="0" aria-label="View your profile">
         <div class="user-avatar" id="sidebarAvatar" aria-hidden="true">?</div>
         <div class="user-info">
