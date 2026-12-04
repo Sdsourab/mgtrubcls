@@ -232,6 +232,15 @@ const UniSync = (() => {
       sidebarCard.setAttribute('href', profilePath());
     }
 
+    const mobileBottomProfile = document.getElementById('mobileBottomProfile');
+    if (mobileBottomProfile) {
+      mobileBottomProfile.setAttribute('href', profilePath());
+      mobileBottomProfile.addEventListener('click', (event) => {
+        event.preventDefault();
+        openProfile();
+      });
+    }
+
     const mobileAvatar = document.getElementById('mobileAvatar');
     if (mobileAvatar) {
       mobileAvatar.setAttribute('href', profilePath());
@@ -246,6 +255,7 @@ const UniSync = (() => {
       const path = profilePath(verified);
       if (sidebarCard) sidebarCard.setAttribute('href', path);
       if (mobileAvatar) mobileAvatar.setAttribute('href', path);
+      if (mobileBottomProfile) mobileBottomProfile.setAttribute('href', path);
     });
   });
 
