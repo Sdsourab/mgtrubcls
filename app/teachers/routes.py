@@ -45,17 +45,60 @@ def get_teacher_profile():
     profile, err = require_profile(("teacher", "admin"))
     if err:
         return err
+
     sb = get_supabase_admin()
-    tp = profile.get("_teacher_profile") or {}
-    schedule = _teacher_rows(sb, (tp.get("teacher_code") or "").strip().upper())
+    tp = dict(profile.get("_teacher_profile") or {})
+
+    # Some existing UniSync databases may have only the original
+    # teacher_profiles columns. Keep the profile API resilient:
+    # derive the verified faculty code from the teacher mapping when
+    # optional teacher_profiles data is missing.
+    teacher_code = (tp.get("teacher_code") or "").strip().upper()
+    if not teacher_code:
+        try:
+            mapped = (
+                sb.table("mappings")
+                .select("code,full_name")
+                .eq("type", "teacher")
+                .eq("full_name", profile.get("full_name") or "")
+                .limit(1)
+                .execute()
+                .data
+                or []
+            )
+            if mapped:
+                teacher_code = (mapped[0].get("code") or "").strip().upper()
+        except Exception:
+            pass
+
+    if teacher_code:
+        tp["teacher_code"] = teacher_code
+
+    schedule = []
+    schedule_error = ""
+    try:
+        schedule = _teacher_rows(sb, teacher_code)
+    except Exception as exc:
+        schedule_error = str(exc)
 
     unique_courses = {}
     unique_batches = {}
+    unique_rooms = {}
+    weekly_minutes = 0
     for row in schedule:
         code = row.get("course_code") or ""
         if code:
-            unique_courses[code] = {"code": code, "name": row.get("course_name") or code}
-        key = (row.get("program"), row.get("course_year"), row.get("course_semester"), row.get("session"))
+            unique_courses[code] = {
+                "code": code,
+                "name": row.get("course_name") or code,
+            }
+
+        key = (
+            row.get("program"),
+            row.get("course_year"),
+            row.get("course_semester"),
+            row.get("session"),
+        )
         unique_batches[str(key)] = {
             "program": row.get("program") or "",
             "year": row.get("course_year"),
@@ -63,10 +106,22 @@ def get_teacher_profile():
             "session": row.get("session") or "",
             "label": row.get("batch_label") or "",
         }
-    active_days = []
-    for day in ["Sunday","Monday","Tuesday","Wednesday","Thursday"]:
-        if any(r.get("day") == day for r in schedule):
-            active_days.append(day)
+
+        room = row.get("room_no") or ""
+        if room:
+            unique_rooms[room] = unique_rooms.get(room, 0) + 1
+
+        try:
+            sh, sm = map(int, str(row.get("time_start") or "00:00").split(":"))
+            eh, em = map(int, str(row.get("time_end") or "00:00").split(":"))
+            weekly_minutes += max(0, (eh * 60 + em) - (sh * 60 + sm))
+        except Exception:
+            pass
+
+    active_days = [
+        day for day in ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"]
+        if any(r.get("day") == day for r in schedule)
+    ]
 
     return jsonify({
         "success": True,
@@ -85,8 +140,16 @@ def get_teacher_profile():
             "batch_count": len(unique_batches),
             "active_day_count": len(active_days),
             "active_days": active_days,
+            "weekly_minutes": weekly_minutes,
+            "weekly_hours": round(weekly_minutes / 60, 1),
+            "rooms": [{"room": room, "classes": count} for room, count in unique_rooms.items()],
             "courses": list(unique_courses.values()),
             "batches": list(unique_batches.values()),
+        },
+        "meta": {
+            "schedule_available": bool(schedule),
+            "schedule_error": schedule_error,
+            "source": "verified faculty code + active routine",
         },
     })
 
