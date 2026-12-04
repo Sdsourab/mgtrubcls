@@ -84,8 +84,8 @@ const UniSync = (() => {
 
   // ── UI Hydration ──────────────────────────────────────────
 
-  function hydrateUI() {
-    const user = getUser();
+  function hydrateUI(passedUser = null) {
+    const user = passedUser || getUser();
     if (!user) return;
 
     const initial = ((user.full_name || user.email || '?')[0] || '?').toUpperCase();
@@ -125,10 +125,42 @@ const UniSync = (() => {
     }
   }
 
-  // ── Profile Modal ─────────────────────────────────────────
+  // ── Verified account / profile routing ────────────────────
+  function profilePath(user = getUser()) {
+    const role = user?.role || 'student';
+    return (role === 'teacher' || role === 'admin') ? '/teachers/profile' : '/auth/profile';
+  }
 
+  function openProfile() {
+    window.location.href = profilePath();
+  }
+
+  async function syncVerifiedUser() {
+    const token = getToken();
+    if (!token) return null;
+
+    try {
+      const res = await window.__unisyncNativeFetch('/auth/api/profile', {
+        headers: { Authorization: 'Bearer ' + token },
+        cache: 'no-store'
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok || !data.success || !data.data) return null;
+
+      const current = getUser() || {};
+      const verified = { ...current, ...data.data };
+      localStorage.setItem('us_user', JSON.stringify(verified));
+      hydrateUI(verified);
+      return verified;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Backward-compatible alias used by older templates/scripts.
   function showProfile() {
-    window.location.href = '/auth/profile';
+    openProfile();
   }
 
   // ── Sidebar ───────────────────────────────────────────────
@@ -172,6 +204,11 @@ const UniSync = (() => {
   // Close sidebar on mobile nav click
   document.addEventListener('DOMContentLoaded', () => {
     initScrollReveal();
+
+    // Hydrate instantly from local state, then correct it from the verified
+    // server profile. This prevents stale student/teacher role navigation.
+    hydrateUI();
+
     document.querySelectorAll('.nav-item').forEach(item => {
       item.addEventListener('click', () => {
         if (window.innerWidth < 769) {
@@ -184,6 +221,31 @@ const UniSync = (() => {
           }
         }
       });
+    });
+
+    const sidebarCard = document.getElementById('sidebarUserCard');
+    if (sidebarCard) {
+      sidebarCard.addEventListener('click', (event) => {
+        event.preventDefault();
+        openProfile();
+      });
+      sidebarCard.setAttribute('href', profilePath());
+    }
+
+    const mobileAvatar = document.getElementById('mobileAvatar');
+    if (mobileAvatar) {
+      mobileAvatar.setAttribute('href', profilePath());
+      mobileAvatar.addEventListener('click', (event) => {
+        event.preventDefault();
+        openProfile();
+      });
+    }
+
+    syncVerifiedUser().then((verified) => {
+      if (!verified) return;
+      const path = profilePath(verified);
+      if (sidebarCard) sidebarCard.setAttribute('href', path);
+      if (mobileAvatar) mobileAvatar.setAttribute('href', path);
     });
   });
 
@@ -288,8 +350,8 @@ const UniSync = (() => {
   // ── Public API ────────────────────────────────────────────
 
   return {
-    getUser, getToken, getRefreshToken, setSession, refreshSession, isLoggedIn, requireAuth,
-    logout, hydrateUI, showProfile, toggleSidebar, toast,
+    getUser, getToken, getRefreshToken, setSession, refreshSession, syncVerifiedUser, isLoggedIn, requireAuth,
+    logout, hydrateUI, profilePath, openProfile, showProfile, toggleSidebar, toast,
     to12h, formatTime12h, updateStoredUser
   };
 
