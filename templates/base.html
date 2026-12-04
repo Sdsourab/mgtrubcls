@@ -216,24 +216,38 @@
 
       <div class="nav-section-label">Account</div>
 
-      <!-- SINGLE ROLE-AWARE ACCOUNT ENTRY -->
-      <a href="/auth/profile"
-         class="nav-item {% block nav_profile %}{% endblock %}"
-         id="navAccountProfile"
-         aria-label="Open account profile">
+      <!-- STUDENT ACCOUNT -->
+      <a href="/auth/profile" class="nav-item student-only {% block nav_profile %}{% endblock %}" id="navStudentProfile">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
           <circle cx="12" cy="7" r="4"/>
         </svg>
-        <span id="navAccountLabel">Student Profile</span>
+        <span>Student Profile</span>
       </a>
 
-      <!-- BECOME CR: only shown for students -->
-      <a href="/auth/become-cr"
-         class="nav-item student-only {% block nav_become_cr %}{% endblock %}"
-         id="navBecomeCR"
-         style="display:none;"
-         title="Register as Class Representative">
+      <!-- TEACHER ACCOUNT: three distinct entries -->
+      <a href="/teachers/profile" class="nav-item teacher-only hidden {% block nav_teacher %}{% endblock %}" id="navTeacherProfile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+          <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+        </svg>
+        <span>Faculty Profile</span>
+      </a>
+
+      <a href="/teachers/profile#schedule" class="nav-item teacher-only hidden" id="navTeacherClasses">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="17" rx="2"/>
+          <line x1="3" y1="9" x2="21" y2="9"/>
+          <line x1="8" y1="2" x2="8" y2="6"/>
+          <line x1="16" y1="2" x2="16" y2="6"/>
+          <path d="M8 13h3M13 13h3M8 17h3M13 17h3"/>
+        </svg>
+        <span>My Classes</span>
+      </a>
+
+      <!-- BECOME CR: student only -->
+      <a href="/auth/become-cr" class="nav-item student-only {% block nav_become_cr %}{% endblock %}"
+         id="navBecomeCR" style="display:none;" title="Register as Class Representative">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
           <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
           <circle cx="9" cy="7" r="4"/>
@@ -243,10 +257,8 @@
         <span>Become CR</span>
       </a>
 
-      <!-- FACULTY MANAGEMENT: Teacher + Admin -->
-      <a href="/faculty/manage"
-         class="nav-item faculty-only hidden {% block nav_faculty %}{% endblock %}"
-         id="navFacultyCenter">
+      <!-- FACULTY CENTER: teacher + admin -->
+      <a href="/faculty/manage" class="nav-item faculty-only hidden {% block nav_faculty %}{% endblock %}" id="navFacultyCenter">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
           <path d="M4 19.5V4.7A2.7 2.7 0 0 1 6.7 2H20v15H6.7A2.7 2.7 0 0 0 4 19.7"/>
           <path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20"/>
