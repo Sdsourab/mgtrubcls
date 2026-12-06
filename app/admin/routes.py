@@ -41,6 +41,7 @@ from core.excel_parser import (
     get_seed_routines, get_seed_mappings, COURSE_META,
 )
 from core.mailer import send_raw
+from core.routine_integrity import repair_sunday_pkp_statistics
 
 admin_bp = Blueprint('admin', __name__)
 
@@ -425,6 +426,7 @@ def get_routine_matrix():
 
     sb = get_supabase_admin()
     try:
+        repair_sunday_pkp_statistics(sb)
         # Build mappings lookup
         mapping_rows = sb.table('mappings').select('code, full_name, type').execute().data or []
         name_map = {r['code']: r['full_name'] for r in mapping_rows}
