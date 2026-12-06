@@ -183,7 +183,7 @@
     <input type="hidden" id="slotSemester">
     <div id="slotModalMsg" class="cm-msg"></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
-      <div class="form-group"><label style="font-size:.76rem;">নতুন Room No.</label><input type="text" id="slotRoom" class="cm-input" placeholder="যেমন: 203"></div>
+      <div class="form-group"><label style="font-size:.76rem;">New Room No.</label><input type="text" id="slotRoom" class="cm-input" placeholder="e.g. 203"></div>
       <div class="form-group"><label style="font-size:.76rem;">Reason</label><input type="text" id="slotReason" class="cm-input" placeholder="Optional"></div>
       <div class="form-group"><label style="font-size:.76rem;">New Start</label><input type="time" id="slotStart" class="cm-input"></div>
       <div class="form-group"><label style="font-size:.76rem;">New End</label><input type="time" id="slotEnd" class="cm-input"></div>
@@ -281,7 +281,7 @@ async function checkConflicts(){
   var date=document.getElementById('extraDate').value;
   var start=document.getElementById('extraStart').value;
   var end=document.getElementById('extraEnd').value;
-  if(!date||!start||!end){showConflict('⚠️ Date, Start ও End time দিন।','warning');return;}
+  if(!date||!start||!end){showConflict('⚠️ Date, Enter start and end time।','warning');return;}
   try{
     var day=new Date(date+'T00:00:00').toLocaleDateString('en-US',{weekday:'long'});
     var params=new URLSearchParams({from:start,to:end,day:day,program:_user.program||'BBA',year:_user.year||1,semester:_user.semester||1});
@@ -306,8 +306,8 @@ async function submitCancel(){
   var reason=document.getElementById('cancelReason').value.trim();
   var sel=document.getElementById('cancelCourse');
   var teacher=sel.options[sel.selectedIndex]?(sel.options[sel.selectedIndex].dataset.teacher||''):'';
-  if(!course){showMsg('cancelMsg','Course Select a course','error');return;}
-  if(!date){showMsg('cancelMsg','Date দিন','error');return;}
+  if(!course){showMsg('cancelMsg','Select a course','error');return;}
+  if(!date){showMsg('cancelMsg','Enter the date','error');return;}
   var btn=document.getElementById('cancelBtn');
   btn.disabled=true;btn.textContent='Processing…';
   var payload={user_id:_user.id,course_code:course,teacher_code:teacher,change_date:date,reason:reason,program:_user.program||'BBA',year:_user.year||1,semester:_user.semester||1};
@@ -323,7 +323,7 @@ async function submitCancel(){
   }catch(err){
     if(!navigator.onLine||err.message==='offline'){
       await OfflineSync.queue('cancel_class',Object.assign({},payload,{type:'cancel'}));
-      showMsg('cancelMsg','💾 Offline Save Offline Successfully।','success');
+      showMsg('cancelMsg','💾 Offline save completed successfully.','success');
     }else{showMsg('cancelMsg','Server error. Please try again.','error');}
   }
   btn.disabled=false;btn.textContent='❌ Cancel Class';
@@ -332,9 +332,9 @@ async function submitCancel(){
 async function queueCancelOffline(){
   var course=document.getElementById('cancelCourse').value;
   var date=document.getElementById('cancelDate').value;
-  if(!course||!date){showMsg('cancelMsg','Course এবং Date দিন','error');return;}
+  if(!course||!date){showMsg('cancelMsg','Course and Enter the date','error');return;}
   await OfflineSync.queue('cancel_class',{course_code:course,change_date:date,reason:document.getElementById('cancelReason').value.trim(),type:'cancel',program:_user.program,year:_user.year,semester:_user.semester});
-  showMsg('cancelMsg','💾 Offline Save Offline Successfully।','success');
+  showMsg('cancelMsg','💾 Offline save completed successfully.','success');
 }
 
 async function submitExtra(){
@@ -346,11 +346,11 @@ async function submitExtra(){
   var note=document.getElementById('extraNote').value.trim();
   var sel=document.getElementById('extraCourse');
   var teacher=sel.options[sel.selectedIndex]?(sel.options[sel.selectedIndex].dataset.teacher||''):'';
-  if(!course){showMsg('extraMsg','Course Select a course','error');return;}
-  if(!date){showMsg('extraMsg','Date দিন','error');return;}
-  if(!start){showMsg('extraMsg','Startর time দিন','error');return;}
-  if(!end){showMsg('extraMsg','End time দিন','error');return;}
-  if(start>=end){showMsg('extraMsg','Startর time Endের আগে হতে হবে','error');return;}
+  if(!course){showMsg('extraMsg','Select a course','error');return;}
+  if(!date){showMsg('extraMsg','Enter the date','error');return;}
+  if(!start){showMsg('extraMsg','Enter the start time','error');return;}
+  if(!end){showMsg('extraMsg','Enter the end time','error');return;}
+  if(start>=end){showMsg('extraMsg','Start time must be before end time','error');return;}
   var btn=document.getElementById('extraBtn');
   btn.disabled=true;btn.textContent='Processing…';
   var payload={user_id:_user.id,course_code:course,teacher_code:teacher,change_date:date,time_start:start,time_end:end,room_no:room||'TBD',reason:note,program:_user.program||'BBA',year:_user.year||1,semester:_user.semester||1};
@@ -359,7 +359,7 @@ async function submitExtra(){
     var res=await fetch('/classmanagement/api/class-changes/extra',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     var data=await res.json();
     if(data.success){
-      showMsg('extraMsg','✅ Extra class Add Successfully! Batch notify করা Successfully।','success');
+      showMsg('extraMsg','✅ Extra class Add Successfully! Batch notify completed successfully।','success');
       document.getElementById('extraStart').value='';
       document.getElementById('extraEnd').value='';
       document.getElementById('extraNote').value='';
@@ -368,10 +368,10 @@ async function submitExtra(){
   }catch(err){
     if(!navigator.onLine||err.message==='offline'){
       await OfflineSync.queue('extra_class',Object.assign({},payload,{type:'extra'}));
-      showMsg('extraMsg','💾 Offline Save Offline Successfully।','success');
+      showMsg('extraMsg','💾 Offline save completed successfully.','success');
     }else{showMsg('extraMsg','Server error.','error');}
   }
-  btn.disabled=false;btn.textContent='📅 Extra Class Add করুন';
+  btn.disabled=false;btn.textContent='📅 Extra Class Add do';
 }
 
 function queueExtraOffline(){submitExtra();}
@@ -492,10 +492,10 @@ async function submitSlotUpdate(){
     var res=await fetch('/classmanagement/api/update-slot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     var data=await res.json();
     if(data.success){
-      UniSync.toast('✅ Slot Update Successfully! Batch notify করা Successfully।','success',4000);
+      UniSync.toast('✅ Slot Update Successfully! Batch notify completed successfully।','success',4000);
       closeSlotModal();await loadCourses();loadSlots();
     }else{showMsgEl(msgEl,data.error||'Update Failed','error');}
-  }catch(e){showMsgEl(msgEl,'Connection error।','error');}
+  }catch(e){showMsgEl(msgEl,'Connection error.','error');}
 }
 
 function showMsg(id,msg,type){var el=document.getElementById(id);if(!el)return;showMsgEl(el,msg,type);}
