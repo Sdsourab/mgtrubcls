@@ -185,7 +185,7 @@
       <div class="fm-field"><label>Course (optional)</label><input id="fmBookCourse" placeholder="MGT-4101"></div>
       <div class="fm-field"><label>Session (optional)</label><input id="fmBookSession" placeholder="2022-23"></div>
     </div>
-    <div class="fm-actions"><button class="btn-primary" onclick="submitBooking()">Confirm Booking</button></div>
+    <div class="fm-actions"><button type="button" class="btn-primary" id="fmConfirmBooking" onclick="submitBooking()">Confirm Booking</button></div>
     <div id="fmBookMsg" class="fm-msg"></div>
   </div>
 </div>
@@ -465,12 +465,39 @@ function renderRooms(data){
     html+='<div class="fm-room-card"><div class="fm-room-head"><span>Room '+escapeHtml(room.room_no)+'</span><span>'+room.free_count+'/'+data.rooms[0].slots.length+' free</span></div>';
     room.slots.forEach(s=>{
       html+='<div class="fm-slot"><span>'+escapeHtml(s.label)+'</span><span class="'+(s.free?'fm-free':'fm-busy')+'">'+(s.free?'✓ FREE': '× BUSY')+'</span>';
-      html+=(s.free?'<button onclick="openBooking('+JSON.stringify(data.date)+','+JSON.stringify(s.start)+','+JSON.stringify(s.end)+','+JSON.stringify(room.room_no)+')">Book</button>':'<span></span>')+'</div>';
+      if(s.free){
+        html+='<button type="button" class="fm-book-btn" data-fm-book="1"'
+          +' data-book-date="'+escapeHtml(data.date)+'"'
+          +' data-book-start="'+escapeHtml(s.start)+'"'
+          +' data-book-end="'+escapeHtml(s.end)+'"'
+          +' data-book-room="'+escapeHtml(room.room_no)+'">Book</button>';
+      }else{
+        html+='<span></span>';
+      }
+      html+='</div>';
     });
     html+='</div>';
   });
   document.getElementById('fmRoomGrid').innerHTML=html+'</div>';
 }
+// Bind booking clicks through data attributes. Avoid inline JavaScript in
+// generated HTML: JSON string quotes break quoted onclick attributes.
+(function bindRoomBookingButtons(){
+  const grid=document.getElementById('fmRoomGrid');
+  if(!grid)return;
+  grid.addEventListener('click',event=>{
+    const button=event.target.closest('button[data-fm-book="1"]');
+    if(!button||!grid.contains(button))return;
+    event.preventDefault();
+    openBooking(
+      button.dataset.bookDate,
+      button.dataset.bookStart,
+      button.dataset.bookEnd,
+      button.dataset.bookRoom
+    );
+  });
+})();
+
 function openBooking(date,start,end,room){
   document.getElementById('fmBookDate').value=date;
   document.getElementById('fmBookStart').value=start;
@@ -483,9 +510,45 @@ function openBooking(date,start,end,room){
   document.getElementById('fmBookModal').classList.remove('hidden');
 }
 async function submitBooking(){
-  const body={booking_date:document.getElementById('fmBookDate').value,room_no:document.getElementById('fmBookRoom').value,time_start:document.getElementById('fmBookStart').value,time_end:document.getElementById('fmBookEnd').value,purpose:document.getElementById('fmBookPurpose').value.trim(),course_code:document.getElementById('fmBookCourse').value.trim()||null,session:document.getElementById('fmBookSession').value.trim()||null};
-  try{await FM.api('/faculty/api/room-bookings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});document.getElementById('fmBookModal').classList.add('hidden');msg('fmRoomMsg','Room booked successfully.');await loadRooms();}
-  catch(e){msg('fmBookMsg',e.message,false);}
+  const purpose=document.getElementById('fmBookPurpose').value.trim();
+  const body={
+    booking_date:document.getElementById('fmBookDate').value,
+    room_no:document.getElementById('fmBookRoom').value,
+    time_start:document.getElementById('fmBookStart').value,
+    time_end:document.getElementById('fmBookEnd').value,
+    purpose,
+    course_code:document.getElementById('fmBookCourse').value.trim()||null,
+    session:document.getElementById('fmBookSession').value.trim()||null
+  };
+  const button=document.getElementById('fmConfirmBooking');
+  const originalLabel=button?button.textContent:'Confirm Booking';
+
+  if(!body.booking_date||!body.room_no||!body.time_start||!body.time_end){
+    msg('fmBookMsg','Select a date, room and time slot first.',false);
+    return;
+  }
+  if(!purpose){
+    msg('fmBookMsg','Please enter a booking purpose.',false);
+    document.getElementById('fmBookPurpose').focus();
+    return;
+  }
+  if(button&&button.disabled)return;
+
+  if(button){button.disabled=true;button.textContent='Booking…';}
+  try{
+    const result=await FM.api('/faculty/api/room-bookings',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(body)
+    });
+    document.getElementById('fmBookModal').classList.add('hidden');
+    msg('fmRoomMsg',result.message||'Room booked successfully.');
+    await loadRooms();
+  }catch(e){
+    msg('fmBookMsg',e.message||'Room booking failed. Please try again.',false);
+  }finally{
+    if(button){button.disabled=false;button.textContent=originalLabel;}
+  }
 }
 async function loadBookings(){
   const d=await FM.api('/faculty/api/room-bookings?from='+encodeURIComponent(document.getElementById('fmRoomDate').value)+'&to='+encodeURIComponent(document.getElementById('fmRoomDate').value));
