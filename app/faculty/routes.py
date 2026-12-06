@@ -961,10 +961,14 @@ def create_booking():
 
     except Exception as exc:
         error_text = str(exc)
-        if "class_changes_type_check" in error_text or "23514" in error_text:
+        if (
+            "class_changes_type_check" in error_text
+            or "23514" in error_text
+            or ("column" in error_text.lower() and "session" in error_text.lower())
+        ):
             return jsonify({
                 "success": False,
-                "error": "Room booking database update is required. Apply the migration 2026-12-06_ROOM_BOOKING_TYPE_AND_SESSION.sql in Supabase SQL Editor, then retry."
+                "error": "Room booking database update is required. Apply supabase_migrations/2026-12-06_ROOM_BOOKING_TYPE_AND_SESSION.sql in Supabase SQL Editor, then retry."
             }), 503
         return jsonify({"success": False, "error": error_text}), 500
 
