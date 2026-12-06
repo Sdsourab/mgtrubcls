@@ -1,5 +1,5 @@
 -- Faculty Room Booking: allow room_booking records and persist session metadata.
--- Safe for existing data: preserves current class_changes.type values and adds room_booking.
+-- Safe for existing data: preserves current and application-supported types.
 
 BEGIN;
 
@@ -8,16 +8,19 @@ ALTER TABLE public.class_changes
 
 DO $$
 DECLARE
-  allowed_types text[];
+  allowed_types text[] := ARRAY['cancel', 'extra', 'room_booking']::text[];
+  existing_type text;
 BEGIN
-  SELECT COALESCE(array_agg(DISTINCT type), ARRAY['cancel','extra']::text[])
-    INTO allowed_types
-  FROM public.class_changes
-  WHERE type IS NOT NULL;
-
-  IF NOT ('room_booking' = ANY(allowed_types)) THEN
-    allowed_types := array_append(allowed_types, 'room_booking');
-  END IF;
+  -- Preserve any additional legacy type values already in this table.
+  FOR existing_type IN
+    SELECT DISTINCT type
+    FROM public.class_changes
+    WHERE type IS NOT NULL
+  LOOP
+    IF NOT (existing_type = ANY(allowed_types)) THEN
+      allowed_types := array_append(allowed_types, existing_type);
+    END IF;
+  END LOOP;
 
   ALTER TABLE public.class_changes
     DROP CONSTRAINT IF EXISTS class_changes_type_check;
