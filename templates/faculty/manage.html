@@ -182,8 +182,18 @@
     <input type="hidden" id="fmBookDate"><input type="hidden" id="fmBookStart"><input type="hidden" id="fmBookEnd"><input type="hidden" id="fmBookRoom">
     <div class="fm-field"><label>Purpose</label><input id="fmBookPurpose" placeholder="Extra class, meeting, viva, etc." required></div>
     <div class="fm-form-grid" style="margin-top:10px;">
-      <div class="fm-field"><label>Course (optional)</label><input id="fmBookCourse" placeholder="MGT-4101"></div>
-      <div class="fm-field"><label>Session (optional)</label><input id="fmBookSession" placeholder="2022-23"></div>
+      <div class="fm-field">
+        <label for="fmBookCourse">Assigned Course (optional)</label>
+        <select id="fmBookCourse">
+          <option value="">No course / general booking</option>
+        </select>
+      </div>
+      <div class="fm-field">
+        <label for="fmBookSession">Assigned Session (optional)</label>
+        <select id="fmBookSession" disabled>
+          <option value="">Select a course first</option>
+        </select>
+      </div>
     </div>
     <div class="fm-actions"><button type="button" class="btn-primary" id="fmConfirmBooking" onclick="submitBooking()">Confirm Booking</button></div>
     <div id="fmBookMsg" class="fm-msg"></div>
@@ -308,6 +318,7 @@ async function boot(){
     fillSelect('fmCancelCourse',CATALOG.my_slots,'',r=>r.label);
     fillSelect('fmExtraSlot',CATALOG.slots,'',s=>s.label);
     fillSelect('fmExtraRoom',CATALOG.rooms,'',x=>x);
+    setupBookingSelectors();
 
     const roomDate=document.getElementById('fmRoomDate');
     if(roomDate && !roomDate.value){
@@ -498,6 +509,33 @@ function renderRooms(data){
   });
 })();
 
+function setupBookingSelectors(){
+  const courseEl=document.getElementById('fmBookCourse');
+  const sessionEl=document.getElementById('fmBookSession');
+  if(!courseEl||!sessionEl||!CATALOG)return;
+
+  const courses=CATALOG.booking_courses||CATALOG.my_courses||[];
+  courseEl.innerHTML='<option value="">No course / general booking</option>'+
+    courses.map(course=>'<option value="'+escapeHtml(course.code)+'">'+
+      escapeHtml(course.code+' — '+(course.full_name||course.code))+'</option>').join('');
+
+  const refreshSessions=()=>{
+    const code=courseEl.value;
+    const sessions=(CATALOG.booking_sessions||[])
+      .filter(item=>item.course_code===code && item.session)
+      .map(item=>item.session);
+    const unique=[...new Set(sessions)].sort();
+    sessionEl.innerHTML='<option value="">Select session (optional)</option>'+
+      unique.map(value=>'<option value="'+escapeHtml(value)+'">'+escapeHtml(value)+'</option>').join('');
+    sessionEl.disabled=!code || unique.length===0;
+    if(!code) sessionEl.innerHTML='<option value="">Select a course first</option>';
+    if(code && unique.length===1) sessionEl.value=unique[0];
+  };
+
+  courseEl.onchange=refreshSessions;
+  refreshSessions();
+}
+
 function openBooking(date,start,end,room){
   document.getElementById('fmBookDate').value=date;
   document.getElementById('fmBookStart').value=start;
@@ -505,8 +543,10 @@ function openBooking(date,start,end,room){
   document.getElementById('fmBookRoom').value=room;
   document.getElementById('fmBookPurpose').value='';
   document.getElementById('fmBookCourse').value='';
-  document.getElementById('fmBookSession').value=document.getElementById('fmSession').value||'';
+  document.getElementById('fmBookCourse').dispatchEvent(new Event('change'));
+  document.getElementById('fmBookSession').value='';
   document.getElementById('fmBookMeta').textContent=room+' · '+date+' · '+start+'–'+end;
+  document.getElementById('fmBookMsg').className='fm-msg';
   document.getElementById('fmBookModal').classList.remove('hidden');
 }
 async function submitBooking(){
