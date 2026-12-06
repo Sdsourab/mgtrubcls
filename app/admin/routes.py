@@ -280,10 +280,10 @@ def seed_database():
         mappings = get_seed_mappings()
         routines = get_seed_routines()
 
-        if len(routines) != 55:
+        if len(routines) != 56:
             return jsonify({
                 'success': False,
-                'error': f'Canonical routine must contain 55 entries; got {len(routines)}.'
+                'error': f'Canonical routine must contain 56 entries; got {len(routines)}.'
             }), 500
 
         # HARD REPLACE: no previous routine or mapping is kept as fallback.
@@ -583,10 +583,10 @@ def routine_reseed():
         mappings = get_seed_mappings()
         routines = get_seed_routines()
 
-        if len(routines) != 55:
+        if len(routines) != 56:
             return jsonify({
                 'success': False,
-                'error': f'Canonical routine must contain 55 entries; got {len(routines)}.'
+                'error': f'Canonical routine must contain 56 entries; got {len(routines)}.'
             }), 500
 
         # No backup/rollback of the old routine. The new routine is the source of truth.
