@@ -15,6 +15,7 @@ CRITICAL FIX in get_routine():
 
 from flask import Blueprint, jsonify, request, render_template
 from core.supabase_client import get_supabase_admin
+from core.routine_integrity import repair_sunday_pkp_statistics
 from core.holidays import is_holiday, get_upcoming_holidays
 from datetime import datetime, date
 
@@ -57,6 +58,10 @@ def _ensure_final_routine_seeded(sb) -> None:
     This only changes the database when the routine count is not exactly 55.
     """
     from core.excel_parser import get_seed_routines, get_seed_mappings
+
+    # Apply the narrowly-scoped, idempotent correction before serving routine
+    # data. This does not reseed or replace the routines table.
+    repair_sunday_pkp_statistics(sb)
 
     try:
         current = sb.table('routines').select('id').limit(100).execute().data or []
@@ -172,6 +177,7 @@ def get_live_class():
 
     sb = get_supabase_admin()
     try:
+        repair_sunday_pkp_statistics(sb)
         q = sb.table('routines').select('*') \
               .eq('day', day) \
               .lte('time_start', time_now) \
@@ -212,6 +218,7 @@ def duration_search():
 
     sb = get_supabase_admin()
     try:
+        repair_sunday_pkp_statistics(sb)
         q = sb.table('routines').select('*') \
               .lt('time_start', tn) \
               .gt('time_end',   fn)
