@@ -732,7 +732,7 @@ def room_availability():
                     if _overlaps(slot["start"], slot["end"], row.get("time_start", ""), row.get("time_end", "")):
                         busy = {
                             "source": "booking",
-                            "purpose": row.get("purpose") or "",
+                            "purpose": row.get("reason") or row.get("purpose") or "",
                             "created_by_name": row.get("created_by_name") or "",
                         }
                         break
@@ -766,7 +766,14 @@ def list_bookings():
     start = request.args.get("from", "").strip()
     end = request.args.get("to", "").strip()
     sb = _sb()
-    q = sb.table("class_changes").select("*").eq("type", "room_booking")
+    # "My Active Room Bookings" must be scoped by the verified auth identity,
+    # not by a possibly stale client-side localStorage user id.
+    q = (
+        sb.table("class_changes")
+        .select("*")
+        .eq("type", "room_booking")
+        .eq("created_by", profile["_auth_user_id"])
+    )
     if start:
         q = q.gte("change_date", start)
     if end:
@@ -855,7 +862,11 @@ def create_booking():
         row["booking_date"] = date_str
         row["purpose"] = purpose
         row["status"] = "active"
-        return jsonify({"success": True, "data": row}), 201
+        return jsonify({
+            "success": True,
+            "message": "Room booked successfully.",
+            "data": row,
+        }), 201
 
     except Exception as exc:
         return jsonify({"success": False, "error": str(exc)}), 500
