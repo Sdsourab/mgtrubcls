@@ -60,8 +60,8 @@
 
   <div id="noAccessBox" class="no-access-box hidden">
     <div style="font-size:2.5rem;margin-bottom:12px;">🔒</div>
-    <h3 style="margin-bottom:8px;">CR / Teacher এক্সেস দরকার</h3>
-    <p style="color:var(--text-muted);font-size:.87rem;max-width:340px;margin:0 auto 20px;">শুধু CR এবং Teacher রা ক্লাস ম্যানেজ করতে পারবেন।</p>
+    <h3 style="margin-bottom:8px;">CR / Teacher Access Required</h3>
+    <p style="color:var(--text-muted);font-size:.87rem;max-width:340px;margin:0 auto 20px;">Only CRs and Teachers can manage classes.</p>
     <a href="/auth/become-cr" class="btn-primary" style="display:inline-flex;text-decoration:none;">Become CR →</a>
   </div>
 
@@ -77,31 +77,31 @@
     <!-- TAB: CANCEL -->
     <div id="panel-cancel" class="cm-panel active">
       <div class="cr-compose-panel">
-        <h3 style="font-weight:700;font-size:1rem;margin-bottom:16px;">❌ একটি ক্লাস বাতিল করুন</h3>
+        <h3 style="font-weight:700;font-size:1rem;margin-bottom:16px;">❌ Cancel a Class</h3>
         <div id="cancelMsg" class="cm-msg"></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
           <div class="form-group">
             <label>Course <span style="color:#E53E3E">*</span></label>
-            <select id="cancelCourse" class="cm-input"><option value="">— বেছে নিন —</option></select>
+            <select id="cancelCourse" class="cm-input"><option value="">— Select a course —</option></select>
           </div>
           <div class="form-group">
-            <label>তারিখ <span style="color:#E53E3E">*</span></label>
+            <label>Date <span style="color:#E53E3E">*</span></label>
             <input type="date" id="cancelDate" class="cm-input">
           </div>
         </div>
         <div class="form-group" style="margin-bottom:16px;">
-          <label>কারণ <span style="color:var(--text-muted);font-weight:400;">(optional)</span></label>
-          <input type="text" id="cancelReason" class="cm-input" placeholder="যেমন: শিক্ষক অসুস্থ…">
+          <label>Reason <span style="color:var(--text-muted);font-weight:400;">(optional)</span></label>
+          <input type="text" id="cancelReason" class="cm-input" placeholder="e.g. Teacher is sick…">
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
-          <button class="btn-primary" onclick="submitCancel()" id="cancelBtn">❌ ক্লাস বাতিল করুন</button>
-          <button class="btn-offline-draft" onclick="queueCancelOffline()">💾 Offline সংরক্ষণ</button>
+          <button class="btn-primary" onclick="submitCancel()" id="cancelBtn">❌ Cancel Class</button>
+          <button class="btn-offline-draft" onclick="queueCancelOffline()">💾 Offline Save Offline</button>
         </div>
       </div>
       <div style="margin-top:24px;">
         <div class="section-header">
-          <h3 style="font-size:.93rem;font-weight:700;">আগামী ৭ দিনের পরিবর্তন</h3>
-          <button onclick="switchTab('history',document.querySelectorAll('.cm-tab')[3])" style="background:none;border:none;color:var(--terra);font-size:.78rem;font-weight:600;cursor:pointer;">সব দেখুন →</button>
+          <h3 style="font-size:.93rem;font-weight:700;">Changes in the Next 7 Days</h3>
+          <button onclick="switchTab('history',document.querySelectorAll('.cm-tab')[3])" style="background:none;border:none;color:var(--terra);font-size:.78rem;font-weight:600;cursor:pointer;">View All →</button>
         </div>
         <div id="recentCancels"><div style="padding:16px;text-align:center;color:var(--text-muted);font-size:.83rem;">Loading…</div></div>
       </div>
@@ -110,41 +110,41 @@
     <!-- TAB: EXTRA CLASS -->
     <div id="panel-extra" class="cm-panel">
       <div class="cr-compose-panel">
-        <h3 style="font-weight:700;font-size:1rem;margin-bottom:16px;">📅 অতিরিক্ত ক্লাস যোগ করুন</h3>
+        <h3 style="font-weight:700;font-size:1rem;margin-bottom:16px;">📅 Add Extra Class</h3>
         <div id="extraMsg" class="cm-msg"></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
           <div class="form-group">
             <label>Course <span style="color:#E53E3E">*</span></label>
-            <select id="extraCourse" class="cm-input"><option value="">— বেছে নিন —</option></select>
+            <select id="extraCourse" class="cm-input"><option value="">— Select a course —</option></select>
           </div>
           <div class="form-group">
-            <label>তারিখ <span style="color:#E53E3E">*</span></label>
+            <label>Date <span style="color:#E53E3E">*</span></label>
             <input type="date" id="extraDate" class="cm-input">
           </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px;">
           <div class="form-group">
-            <label>শুরু <span style="color:#E53E3E">*</span></label>
+            <label>Start <span style="color:#E53E3E">*</span></label>
             <input type="time" id="extraStart" class="cm-input" onchange="clearConflict()">
           </div>
           <div class="form-group">
-            <label>শেষ <span style="color:#E53E3E">*</span></label>
+            <label>End <span style="color:#E53E3E">*</span></label>
             <input type="time" id="extraEnd" class="cm-input" onchange="clearConflict()">
           </div>
           <div class="form-group">
-            <label>Room নং</label>
-            <input type="text" id="extraRoom" class="cm-input" placeholder="যেমন: 302">
+            <label>Room No.</label>
+            <input type="text" id="extraRoom" class="cm-input" placeholder="e.g. 302">
           </div>
         </div>
         <div id="conflictBox" class="conflict-box"></div>
         <div class="form-group" style="margin-bottom:16px;">
           <label>Note <span style="color:var(--text-muted);font-weight:400;">(optional)</span></label>
-          <input type="text" id="extraNote" class="cm-input" placeholder="যেমন: গত সপ্তাহের পরিবর্তে…">
+          <input type="text" id="extraNote" class="cm-input" placeholder="e.g. Make-up class for last week…">
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
-          <button class="btn-sm" style="padding:9px 14px;border:1px solid var(--border);" onclick="checkConflicts()">🔍 Conflict চেক</button>
-          <button class="btn-primary" onclick="submitExtra()" id="extraBtn">📅 Extra Class যোগ</button>
-          <button class="btn-offline-draft" onclick="queueExtraOffline()">💾 Offline সংরক্ষণ</button>
+          <button class="btn-sm" style="padding:9px 14px;border:1px solid var(--border);" onclick="checkConflicts()">🔍 Conflict Check Conflict</button>
+          <button class="btn-primary" onclick="submitExtra()" id="extraBtn">📅 Extra Class Add</button>
+          <button class="btn-offline-draft" onclick="queueExtraOffline()">💾 Offline Save Offline</button>
         </div>
       </div>
     </div>
@@ -152,8 +152,8 @@
     <!-- TAB: SLOT UPDATE -->
     <div id="panel-update" class="cm-panel">
       <div class="cr-compose-panel" style="margin-bottom:20px;">
-        <h3 style="font-weight:700;font-size:1rem;margin-bottom:6px;">🔄 Class Slot আপডেট করুন</h3>
-        <p style="font-size:.82rem;color:var(--text-muted);margin:0;">নিচের list থেকে slot বেছে room/সময় পরিবর্তন করুন। Batch কে auto-notify করা হবে।</p>
+        <h3 style="font-weight:700;font-size:1rem;margin-bottom:6px;">🔄 Class Slot Update Class Slot</h3>
+        <p style="font-size:.82rem;color:var(--text-muted);margin:0;">Select a slot below to change the room/time. The batch will be notified automatically.</p>
       </div>
       <div id="updateMsg" class="cm-msg"></div>
       <div id="slotsList"><div style="padding:20px;text-align:center;color:var(--text-muted);font-size:.83rem;">Loading…</div></div>
@@ -162,11 +162,11 @@
     <!-- TAB: HISTORY -->
     <div id="panel-history" class="cm-panel">
       <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
-        <span class="cc-chip cancel" onclick="filterHistory('cancel')" style="cursor:pointer;">❌ বাতিল</span>
+        <span class="cc-chip cancel" onclick="filterHistory('cancel')" style="cursor:pointer;">❌ Cancel</span>
         <span class="cc-chip extra"  onclick="filterHistory('extra')"  style="cursor:pointer;">📅 Extra</span>
-        <span onclick="filterHistory('all')" style="font-size:.72rem;padding:3px 10px;border:1px solid var(--border);border-radius:20px;background:none;cursor:pointer;color:var(--text-muted);">সব</span>
+        <span onclick="filterHistory('all')" style="font-size:.72rem;padding:3px 10px;border:1px solid var(--border);border-radius:20px;background:none;cursor:pointer;color:var(--text-muted);">All</span>
       </div>
-      <div id="historyList"><div style="padding:20px;text-align:center;color:var(--text-muted);">History load হচ্ছে…</div></div>
+      <div id="historyList"><div style="padding:20px;text-align:center;color:var(--text-muted);">History load Loading…</div></div>
     </div>
 
   </div>
@@ -175,7 +175,7 @@
 <!-- Slot Modal -->
 <div class="cm-modal-overlay hidden" id="slotModal">
   <div class="cm-modal-box">
-    <h3 style="margin:0 0 6px;font-size:1rem;">✏️ Slot আপডেট</h3>
+    <h3 style="margin:0 0 6px;font-size:1rem;">✏️ Slot Update</h3>
     <p id="slotModalDesc" style="font-size:.8rem;color:var(--text-muted);margin:0 0 16px;"></p>
     <input type="hidden" id="slotId">
     <input type="hidden" id="slotProgram">
@@ -183,14 +183,14 @@
     <input type="hidden" id="slotSemester">
     <div id="slotModalMsg" class="cm-msg"></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
-      <div class="form-group"><label style="font-size:.76rem;">নতুন Room নং</label><input type="text" id="slotRoom" class="cm-input" placeholder="যেমন: 203"></div>
-      <div class="form-group"><label style="font-size:.76rem;">কারণ</label><input type="text" id="slotReason" class="cm-input" placeholder="Optional"></div>
-      <div class="form-group"><label style="font-size:.76rem;">নতুন Start</label><input type="time" id="slotStart" class="cm-input"></div>
-      <div class="form-group"><label style="font-size:.76rem;">নতুন End</label><input type="time" id="slotEnd" class="cm-input"></div>
+      <div class="form-group"><label style="font-size:.76rem;">নতুন Room No.</label><input type="text" id="slotRoom" class="cm-input" placeholder="যেমন: 203"></div>
+      <div class="form-group"><label style="font-size:.76rem;">Reason</label><input type="text" id="slotReason" class="cm-input" placeholder="Optional"></div>
+      <div class="form-group"><label style="font-size:.76rem;">New Start</label><input type="time" id="slotStart" class="cm-input"></div>
+      <div class="form-group"><label style="font-size:.76rem;">New End</label><input type="time" id="slotEnd" class="cm-input"></div>
     </div>
     <div style="display:flex;gap:10px;">
       <button class="btn-primary" onclick="submitSlotUpdate()">✅ Save &amp; Notify</button>
-      <button class="btn-sm" style="padding:9px 18px;" onclick="closeSlotModal()">বাতিল</button>
+      <button class="btn-sm" style="padding:9px 18px;" onclick="closeSlotModal()">Cancel</button>
     </div>
   </div>
 </div>
@@ -252,13 +252,13 @@ async function loadCourses(){
       var seen=new Set();
       _courses=_slots.filter(function(r){if(seen.has(r.course_code))return false;seen.add(r.course_code);return true;});
       var opts=_courses.map(function(c){return'<option value="'+c.course_code+'" data-teacher="'+(c.teacher_code||'')+'">'+c.course_code+' — '+(c.course_name||c.course_code)+'</option>';}).join('');
-      var blank='<option value="">— Course বেছে নিন —</option>';
+      var blank='<option value="">— Course Select —</option>';
       document.getElementById('cancelCourse').innerHTML=blank+opts;
       document.getElementById('extraCourse').innerHTML=blank+opts;
     }
   }catch(e){
-    document.getElementById('cancelCourse').innerHTML='<option value="">Load হয়নি</option>';
-    document.getElementById('extraCourse').innerHTML='<option value="">Load হয়নি</option>';
+    document.getElementById('cancelCourse').innerHTML='<option value="">Load Failed</option>';
+    document.getElementById('extraCourse').innerHTML='<option value="">Load Failed</option>';
   }
 }
 
@@ -281,18 +281,18 @@ async function checkConflicts(){
   var date=document.getElementById('extraDate').value;
   var start=document.getElementById('extraStart').value;
   var end=document.getElementById('extraEnd').value;
-  if(!date||!start||!end){showConflict('⚠️ তারিখ, শুরু ও শেষ সময় দিন।','warning');return;}
+  if(!date||!start||!end){showConflict('⚠️ Date, Start ও End time দিন।','warning');return;}
   try{
     var day=new Date(date+'T00:00:00').toLocaleDateString('en-US',{weekday:'long'});
     var params=new URLSearchParams({from:start,to:end,day:day,program:_user.program||'BBA',year:_user.year||1,semester:_user.semester||1});
     var res=await fetch('/academic/api/duration-search?'+params);
     var data=await res.json();
     if(data.success&&data.data&&data.data.length){
-      showConflict('⚠️ Conflict! '+data.data.length+' টি ক্লাস আছে: '+data.data.map(function(c){return c.course_name||c.course_code;}).join(', '),'warning');
+      showConflict('⚠️ Conflict! '+data.data.length+'  class(es): '+data.data.map(function(c){return c.course_name||c.course_code;}).join(', '),'warning');
     }else{
-      showConflict('✅ কোনো conflict নেই — সময়টা ফাঁকা!','ok');
+      showConflict('✅ No conflict found — this time is free!','ok');
     }
-  }catch(e){showConflict('⚠️ Check করা যাচ্ছে না।','warning');}
+  }catch(e){showConflict('⚠️ Check Unable to check right now.','warning');}
 }
 
 function showConflict(msg,type){
@@ -306,8 +306,8 @@ async function submitCancel(){
   var reason=document.getElementById('cancelReason').value.trim();
   var sel=document.getElementById('cancelCourse');
   var teacher=sel.options[sel.selectedIndex]?(sel.options[sel.selectedIndex].dataset.teacher||''):'';
-  if(!course){showMsg('cancelMsg','Course বাছাই করুন','error');return;}
-  if(!date){showMsg('cancelMsg','তারিখ দিন','error');return;}
+  if(!course){showMsg('cancelMsg','Course Select a course','error');return;}
+  if(!date){showMsg('cancelMsg','Date দিন','error');return;}
   var btn=document.getElementById('cancelBtn');
   btn.disabled=true;btn.textContent='Processing…';
   var payload={user_id:_user.id,course_code:course,teacher_code:teacher,change_date:date,reason:reason,program:_user.program||'BBA',year:_user.year||1,semester:_user.semester||1};
@@ -316,25 +316,25 @@ async function submitCancel(){
     var res=await fetch('/classmanagement/api/class-changes/cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     var data=await res.json();
     if(data.success){
-      showMsg('cancelMsg','✅ ক্লাস বাতিল হয়েছে! Notice auto-publish হয়েছে।','success');
+      showMsg('cancelMsg','✅ class Cancel Successfully! Notice auto-publish Successfully।','success');
       document.getElementById('cancelReason').value='';
       await loadRecentCancels();
-    }else{showMsg('cancelMsg',data.error||'বাতিল হয়নি','error');}
+    }else{showMsg('cancelMsg',data.error||'Cancel Failed','error');}
   }catch(err){
     if(!navigator.onLine||err.message==='offline'){
       await OfflineSync.queue('cancel_class',Object.assign({},payload,{type:'cancel'}));
-      showMsg('cancelMsg','💾 Offline সংরক্ষণ হয়েছে।','success');
-    }else{showMsg('cancelMsg','সার্ভার error। আবার চেষ্টা করুন।','error');}
+      showMsg('cancelMsg','💾 Offline Save Offline Successfully।','success');
+    }else{showMsg('cancelMsg','Server error. Please try again.','error');}
   }
-  btn.disabled=false;btn.textContent='❌ ক্লাস বাতিল করুন';
+  btn.disabled=false;btn.textContent='❌ Cancel Class';
 }
 
 async function queueCancelOffline(){
   var course=document.getElementById('cancelCourse').value;
   var date=document.getElementById('cancelDate').value;
-  if(!course||!date){showMsg('cancelMsg','Course এবং তারিখ দিন','error');return;}
+  if(!course||!date){showMsg('cancelMsg','Course এবং Date দিন','error');return;}
   await OfflineSync.queue('cancel_class',{course_code:course,change_date:date,reason:document.getElementById('cancelReason').value.trim(),type:'cancel',program:_user.program,year:_user.year,semester:_user.semester});
-  showMsg('cancelMsg','💾 Offline সংরক্ষণ হয়েছে।','success');
+  showMsg('cancelMsg','💾 Offline Save Offline Successfully।','success');
 }
 
 async function submitExtra(){
@@ -346,11 +346,11 @@ async function submitExtra(){
   var note=document.getElementById('extraNote').value.trim();
   var sel=document.getElementById('extraCourse');
   var teacher=sel.options[sel.selectedIndex]?(sel.options[sel.selectedIndex].dataset.teacher||''):'';
-  if(!course){showMsg('extraMsg','Course বাছাই করুন','error');return;}
-  if(!date){showMsg('extraMsg','তারিখ দিন','error');return;}
-  if(!start){showMsg('extraMsg','শুরুর সময় দিন','error');return;}
-  if(!end){showMsg('extraMsg','শেষ সময় দিন','error');return;}
-  if(start>=end){showMsg('extraMsg','শুরুর সময় শেষের আগে হতে হবে','error');return;}
+  if(!course){showMsg('extraMsg','Course Select a course','error');return;}
+  if(!date){showMsg('extraMsg','Date দিন','error');return;}
+  if(!start){showMsg('extraMsg','Startর time দিন','error');return;}
+  if(!end){showMsg('extraMsg','End time দিন','error');return;}
+  if(start>=end){showMsg('extraMsg','Startর time Endের আগে হতে হবে','error');return;}
   var btn=document.getElementById('extraBtn');
   btn.disabled=true;btn.textContent='Processing…';
   var payload={user_id:_user.id,course_code:course,teacher_code:teacher,change_date:date,time_start:start,time_end:end,room_no:room||'TBD',reason:note,program:_user.program||'BBA',year:_user.year||1,semester:_user.semester||1};
@@ -359,19 +359,19 @@ async function submitExtra(){
     var res=await fetch('/classmanagement/api/class-changes/extra',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     var data=await res.json();
     if(data.success){
-      showMsg('extraMsg','✅ Extra class যোগ হয়েছে! Batch notify করা হয়েছে।','success');
+      showMsg('extraMsg','✅ Extra class Add Successfully! Batch notify করা Successfully।','success');
       document.getElementById('extraStart').value='';
       document.getElementById('extraEnd').value='';
       document.getElementById('extraNote').value='';
       clearConflict();
-    }else{showMsg('extraMsg',data.error||'যোগ হয়নি','error');}
+    }else{showMsg('extraMsg',data.error||'Add Failed','error');}
   }catch(err){
     if(!navigator.onLine||err.message==='offline'){
       await OfflineSync.queue('extra_class',Object.assign({},payload,{type:'extra'}));
-      showMsg('extraMsg','💾 Offline সংরক্ষণ হয়েছে।','success');
-    }else{showMsg('extraMsg','সার্ভার error।','error');}
+      showMsg('extraMsg','💾 Offline Save Offline Successfully।','success');
+    }else{showMsg('extraMsg','Server error.','error');}
   }
-  btn.disabled=false;btn.textContent='📅 Extra Class যোগ করুন';
+  btn.disabled=false;btn.textContent='📅 Extra Class Add করুন';
 }
 
 function queueExtraOffline(){submitExtra();}
@@ -387,9 +387,9 @@ async function loadRecentCancels(){
     if(data.success&&data.data&&data.data.length){
       el.innerHTML=data.data.map(function(c){return renderRow(c,true);}).join('');
     }else{
-      el.innerHTML='<div style="padding:16px;text-align:center;color:var(--text-muted);font-size:.83rem;">আগামী ৭ দিনে কোনো পরিবর্তন নেই।</div>';
+      el.innerHTML='<div style="padding:16px;text-align:center;color:var(--text-muted);font-size:.83rem;">No changes in the next 7 days.</div>';
     }
-  }catch(e){el.innerHTML='<div style="padding:16px;text-align:center;color:var(--text-muted);">📡 Load হয়নি।</div>';}
+  }catch(e){el.innerHTML='<div style="padding:16px;text-align:center;color:var(--text-muted);">📡 Load Failed।</div>';}
 }
 
 async function loadHistory(){
@@ -401,13 +401,13 @@ async function loadHistory(){
     var data=await res.json();
     _history=(data.success&&data.data)?data.data:[];
     renderHistory();
-  }catch(e){document.getElementById('historyList').innerHTML='<div style="padding:20px;text-align:center;color:var(--text-muted);">Load হয়নি।</div>';}
+  }catch(e){document.getElementById('historyList').innerHTML='<div style="padding:20px;text-align:center;color:var(--text-muted);">Load Failed।</div>';}
 }
 
 function renderHistory(){
   var el=document.getElementById('historyList');
   var arr=_hFilter==='all'?_history:_history.filter(function(c){return c.type===_hFilter;});
-  if(!arr.length){el.innerHTML='<div style="padding:24px;text-align:center;color:var(--text-muted);">কোনো রেকর্ড নেই।</div>';return;}
+  if(!arr.length){el.innerHTML='<div style="padding:24px;text-align:center;color:var(--text-muted);">No records found.</div>';return;}
   el.innerHTML=arr.map(function(c){return renderRow(c,false);}).join('');
 }
 
@@ -416,7 +416,7 @@ function filterHistory(f){_hFilter=f;renderHistory();}
 function renderRow(c,showDel){
   var isCr=_user&&(_user.role==='cr'||_user.role==='admin'||_user.role==='teacher');
   return'<div class="change-row type-'+c.type+'">'
-    +'<span class="cc-chip '+c.type+'">'+(c.type==='cancel'?'❌ বাতিল':'📅 Extra')+'</span>'
+    +'<span class="cc-chip '+c.type+'">'+(c.type==='cancel'?'❌ Cancel':'📅 Extra')+'</span>'
     +'<div class="change-info">'
       +'<div class="change-title">'+(c.course_name||c.course_code)+'</div>'
       +'<div class="change-meta">📅 '+c.change_date
@@ -426,22 +426,22 @@ function renderRow(c,showDel){
         +'<br>— '+(c.created_by_name||'CR')
       +'</div>'
     +'</div>'
-    +(showDel&&isCr?'<button onclick="deleteChange(\''+c.id+'\',this)" style="padding:4px 10px;border:1px solid rgba(229,62,62,.3);border-radius:8px;background:none;color:#C53030;font-size:.72rem;cursor:pointer;flex-shrink:0;">মুছুন</button>':'')
+    +(showDel&&isCr?'<button onclick="deleteChange(\''+c.id+'\',this)" style="padding:4px 10px;border:1px solid rgba(229,62,62,.3);border-radius:8px;background:none;color:#C53030;font-size:.72rem;cursor:pointer;flex-shrink:0;">Delete</button>':'')
   +'</div>';
 }
 
 async function deleteChange(id,btn){
-  if(!confirm('এই পরিবর্তন মুছবেন?'))return;
+  if(!confirm('Delete this change?'))return;
   try{
     await fetch('/classmanagement/api/class-changes/'+id+'?user_id='+_user.id,{method:'DELETE'});
     btn.closest('.change-row').remove();
-    UniSync.toast('মুছে ফেলা হয়েছে','success');
+    UniSync.toast('Deleted successfully','success');
   }catch(e){UniSync.toast('Error','error');}
 }
 
 function loadSlots(){
   var el=document.getElementById('slotsList');
-  if(!_slots.length){el.innerHTML='<div style="padding:20px;text-align:center;color:var(--text-muted);">কোনো slot নেই।</div>';return;}
+  if(!_slots.length){el.innerHTML='<div style="padding:20px;text-align:center;color:var(--text-muted);">No slots found.</div>';return;}
   var DAY_ORDER={Sunday:0,Monday:1,Tuesday:2,Wednesday:3,Thursday:4};
   var sorted=_slots.slice().sort(function(a,b){var dA=DAY_ORDER[a.day]||0,dB=DAY_ORDER[b.day]||0;if(dA!==dB)return dA-dB;return(a.time_start||'').localeCompare(b.time_start||'');});
   el.innerHTML=sorted.map(function(s){
@@ -483,7 +483,7 @@ async function submitSlotUpdate(){
   var yr=parseInt(document.getElementById('slotYear').value);
   var sem=parseInt(document.getElementById('slotSemester').value);
   var msgEl=document.getElementById('slotModalMsg');
-  if(!room&&!tStart&&!tEnd){showMsgEl(msgEl,'অন্তত একটা field পূরণ করুন।','error');return;}
+  if(!room&&!tStart&&!tEnd){showMsgEl(msgEl,'Fill in at least one field.','error');return;}
   var payload={user_id:_user.id,routine_id:id,program:prog,year:yr,semester:sem,reason:reason};
   if(room)payload.room_no=room;
   if(tStart)payload.time_start=tStart;
@@ -492,9 +492,9 @@ async function submitSlotUpdate(){
     var res=await fetch('/classmanagement/api/update-slot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     var data=await res.json();
     if(data.success){
-      UniSync.toast('✅ Slot আপডেট হয়েছে! Batch notify করা হয়েছে।','success',4000);
+      UniSync.toast('✅ Slot Update Successfully! Batch notify করা Successfully।','success',4000);
       closeSlotModal();await loadCourses();loadSlots();
-    }else{showMsgEl(msgEl,data.error||'আপডেট হয়নি','error');}
+    }else{showMsgEl(msgEl,data.error||'Update Failed','error');}
   }catch(e){showMsgEl(msgEl,'Connection error।','error');}
 }
 
