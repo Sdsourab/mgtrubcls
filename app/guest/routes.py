@@ -1,5 +1,6 @@
 from flask import Blueprint, jsonify, request, render_template
 from core.supabase_client import get_supabase_admin
+from core.routine_integrity import repair_sunday_pkp_statistics
 
 guest_bp = Blueprint('guest', __name__)
 
@@ -49,6 +50,7 @@ def get_faculty_schedule():
 
     sb = get_supabase_admin()
     try:
+        repair_sunday_pkp_statistics(sb)
         mappings = _build_mappings(sb)
 
         resp = sb.table('routines').select('*') \
@@ -132,6 +134,7 @@ def get_room_availability():
     sb = get_supabase_admin()
 
     try:
+        repair_sunday_pkp_statistics(sb)
         mappings = _build_mappings(sb)
 
         routines = (
