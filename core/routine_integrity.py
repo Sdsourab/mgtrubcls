@@ -18,11 +18,21 @@ def repair_sunday_pkp_statistics(sb):
     Safe to call repeatedly. It never inserts or deletes routine rows.
     """
     # Ensure the correct foreign-key/display mapping exists before changing
-    # the routine row. The upsert is idempotent on mappings.code.
-    sb.table("mappings").upsert(
-        {"code": "GED-2102", "full_name": "Statistics-I", "type": "course"},
-        on_conflict="code",
-    ).execute()
+    # the routine row. Avoid a write on normal reads when it is already correct.
+    course_mapping = (
+        sb.table("mappings")
+        .select("code,full_name,type")
+        .eq("code", "GED-2102")
+        .limit(1)
+        .execute()
+        .data
+        or []
+    )
+    if not course_mapping or course_mapping[0].get("full_name") != "Statistics-I" or course_mapping[0].get("type") != "course":
+        sb.table("mappings").upsert(
+            {"code": "GED-2102", "full_name": "Statistics-I", "type": "course"},
+            on_conflict="code",
+        ).execute()
 
     slot = (
         sb.table("routines")
