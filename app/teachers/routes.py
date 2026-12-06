@@ -5,6 +5,7 @@ from flask import Blueprint, jsonify, request, render_template
 from core.supabase_client import get_supabase_admin
 from core.excel_parser import COURSE_META
 from core.authz import current_teacher_code, require_profile
+from core.routine_integrity import repair_sunday_pkp_statistics
 
 teachers_bp = Blueprint("teachers", __name__)
 
@@ -25,6 +26,7 @@ def _fmt12h(t):
 def _teacher_rows(sb, teacher_code):
     if not teacher_code:
         return []
+    repair_sunday_pkp_statistics(sb)
     rows = sb.table("routines").select("*").eq("teacher_code", teacher_code).order("day").order("time_start").execute().data or []
     mp = _mapping(sb)
     order = {"Sunday":0,"Monday":1,"Tuesday":2,"Wednesday":3,"Thursday":4}
