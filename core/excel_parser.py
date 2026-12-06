@@ -300,7 +300,7 @@ def parse_routine_excel(file_path: str) -> List[Dict]:
 # ══════════════════════════════════════════════════════════════
 # FINAL SEED DATA — official routine effective 22 November 2026
 # Dept. of Management, Rabindra University, Bangladesh
-# Total: 55 class entries across 3 rooms + Computer Lab, 5 days
+# Total: 56 class entries across 3 rooms + Computer Lab, 5 days
 # ══════════════════════════════════════════════════════════════
 
 def get_seed_routines() -> List[Dict]:
@@ -315,6 +315,7 @@ def get_seed_routines() -> List[Dict]:
         ("Tuesday","201","09:00","10:10","THT","MGT-3101"),("Tuesday","201","10:15","11:25","MK","MGT-3102"),("Tuesday","201","11:30","12:40","KHR","MGT-3103"),("Tuesday","201","13:35","14:45","AH","HRM-5205"),("Tuesday","201","14:50","16:00","THT","MGT-1103"),("Tuesday","1001","11:30","12:40","AH","MGT-1105"),
         ("Wednesday","101","09:00","10:10","AH","MGT-3105"),("Wednesday","101","10:15","11:25","KHR","MGT-3103"),("Wednesday","101","11:30","12:40","HR","MGT-3104"),("Wednesday","101","13:35","14:45","HR","MGT-2101"),("Wednesday","101","14:50","16:00","AH","HRM-5205"),
         ("Wednesday","201","09:00","10:10","THT","MGT-4204"),("Wednesday","201","10:15","11:25","PKP","MGT-4201"),("Wednesday","201","11:30","12:40","THT","MGT-2105"),("Wednesday","201","13:35","14:45","AH","MGT-1105"),("Wednesday","201","14:50","16:00","MK","MGT-1102"),
+        ("Wednesday","1001","09:00","10:10","HR","MGT-4203"),
         ("Thursday","101","09:00","10:10","HR","MGT-4203"),("Thursday","101","10:15","11:25","KHR","MGT-4205"),("Thursday","101","11:30","12:40","MK","MGT-4202"),("Thursday","101","13:35","14:45","THT","MGT-4103"),("Thursday","101","14:50","16:00","KHR","MGT-4105"),
         ("Thursday","201","09:00","10:10","AH","MGT-3105"),("Thursday","201","10:15","11:25","HR","MGT-3104"),("Thursday","201","11:30","12:40","THT","MGT-3101"),("Thursday","201","13:35","14:45","MK","HRM-5201"),("Thursday","201","14:50","16:00","MK","HRM-5201"),
         ("Monday","Computer Lab","11:30","12:40","TI","GED-1202"),("Wednesday","Computer Lab","11:30","12:40","TI","GED-1202"),
