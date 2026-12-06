@@ -28,7 +28,7 @@ COURSE_META: Dict[str, tuple] = {
     'MGT-1103': ('BBA', 1, 1, '2025-26'), 'MGT-1104': ('BBA', 1, 1, '2025-26'), 'MGT-1105': ('BBA', 1, 1, '2025-26'),
     'GED-1202': ('BBA', 1, 1, '2025-26'),
 
-    'MGT-2101': ('BBA', 2, 1, '2024-25'), 'MGT-2102': ('BBA', 2, 1, '2024-25'),
+    'MGT-2101': ('BBA', 2, 1, '2024-25'),
     'GED-2102': ('BBA', 2, 1, '2024-25'), 'GED-2103': ('BBA', 2, 1, '2024-25'),
     'GED-2104': ('BBA', 2, 1, '2024-25'), 'MGT-2105': ('BBA', 2, 1, '2024-25'),
 
@@ -307,7 +307,7 @@ def get_seed_routines() -> List[Dict]:
     """Exact 22 November 2026 routine from the supplied final image."""
     data = [
         ("Sunday","101","09:00","10:10","KHR","MGT-4105"),("Sunday","101","10:15","11:25","AH","MGT-4104"),("Sunday","101","11:30","12:40","THT","MGT-4103"),("Sunday","101","13:35","14:45","THT","MGT-4204"),("Sunday","101","14:50","16:00","MK","MGT-4202"),
-        ("Sunday","201","09:00","10:10","PKP","MGT-2102"),("Sunday","201","10:15","11:25","KHR","GED-2103"),("Sunday","201","11:30","12:40","AH","GED-2104"),("Sunday","201","13:35","14:45","MK","MGT-3102"),("Sunday","201","14:50","16:00","HR","MGT-3104"),
+        ("Sunday","201","09:00","10:10","PKP","GED-2102"),("Sunday","201","10:15","11:25","KHR","GED-2103"),("Sunday","201","11:30","12:40","AH","GED-2104"),("Sunday","201","13:35","14:45","MK","MGT-3102"),("Sunday","201","14:50","16:00","HR","MGT-3104"),
         ("Sunday","1001","10:15","11:25","THT","MGT-1103"),("Sunday","1001","11:30","12:40","MK","MGT-1102"),
         ("Monday","101","09:00","10:10","HR","MGT-4203"),("Monday","101","10:15","11:25","PKP","MGT-4201"),("Monday","101","11:30","12:40","KHR","MGT-4205"),("Monday","101","13:35","14:45","KHR","HRM-5102"),("Monday","101","14:50","16:00","KHR","HRM-5102"),
         ("Monday","201","09:00","10:10","PKP","MGT-4101"),("Monday","201","10:15","11:25","HR","MGT-4102"),("Monday","201","11:30","12:40","AH","MGT-4104"),("Monday","201","13:35","14:45","AH","GED-2104"),("Monday","201","14:50","16:00","THT","MGT-2105"),
@@ -375,11 +375,9 @@ def get_seed_mappings() -> List[Dict]:
         ("HRM-5204", "Performance Management", "course"),
         ("HRM-5205", "Contemporary Issues in HRM", "course"),
 
-        # These codes are present in the final routine but not named in the
-        # supplied course-name list. Keep the code as the display name rather
-        # than inventing a course title; the routine still needs the mapping
-        # row because routines.course_code has a foreign-key constraint.
-        ("MGT-2102", "MGT-2102", "course"),
+        # These codes are present in the final routine but are not resolved
+        # by the supplied course-name list. Keep the code as the display name
+        # rather than inventing a course title.
         ("GED-1202", "GED-1202", "course"),
         ("HRM-5102", "HRM-5102", "course"),
     ]
