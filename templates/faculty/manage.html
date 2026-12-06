@@ -552,10 +552,17 @@ async function submitBooking(){
 }
 async function loadBookings(){
   const d=await FM.api('/faculty/api/room-bookings?from='+encodeURIComponent(document.getElementById('fmRoomDate').value)+'&to='+encodeURIComponent(document.getElementById('fmRoomDate').value));
-  const items=d.data||[];
-  const mine=items.filter(x=>x.created_by===FM.user()?.id);
-  document.getElementById('fmBookings').innerHTML=mine.length?mine.map(x=>'<div class="fm-item"><div class="fm-item-title">'+escapeHtml(x.room_no)+' · '+escapeHtml(x.booking_date)+' · '+escapeHtml(x.time_start)+'–'+escapeHtml(x.time_end)+'</div><div class="fm-item-meta">'+escapeHtml(x.purpose||'')+'</div><div class="fm-actions"><button class="btn-sm" onclick="cancelBooking(\''+x.id+'\')">Cancel booking</button></div></div>').join(''):'<div style="color:var(--text-muted);font-size:.8rem">No active booking.</div>';
+  // The API already scopes records to the verified signed-in faculty user.
+  // Do not apply a second client-side filter using potentially stale user ids.
+  const mine=d.data||[];
+  document.getElementById('fmBookings').innerHTML=mine.length?mine.map(x=>'<div class="fm-item"><div class="fm-item-title">'+escapeHtml(x.room_no)+' · '+escapeHtml(x.booking_date)+' · '+escapeHtml(x.time_start)+'–'+escapeHtml(x.time_end)+'</div><div class="fm-item-meta">'+escapeHtml(x.purpose||'')+'</div><div class="fm-actions"><button type="button" class="btn-sm" data-cancel-booking="'+escapeHtml(x.id)+'">Cancel booking</button></div></div>').join(''):'<div style="color:var(--text-muted);font-size:.8rem">No active booking.</div>';
 }
+document.getElementById('fmBookings').addEventListener('click',event=>{
+  const button=event.target.closest('button[data-cancel-booking]');
+  if(!button)return;
+  cancelBooking(button.dataset.cancelBooking);
+});
+
 async function cancelBooking(id){
   if(!confirm('Cancel this room booking?'))return;
   try{await FM.api('/faculty/api/room-bookings/'+encodeURIComponent(id),{method:'DELETE'});msg('fmRoomMsg','Booking cancelled.');await loadRooms();}
