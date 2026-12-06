@@ -78,6 +78,8 @@ def repair_sunday_pkp_statistics(sb):
         raise RuntimeError("Both MGT-2102 and GED-2102 exist in the same Sunday PKP slot; refusing to keep a duplicate.")
 
     pkp_target = wrong_rows[0] if wrong_rows else (correct_rows[0] if correct_rows else None)
+    if not pkp_target:
+        raise RuntimeError("Sunday Room 201 09:00-10:10 PKP routine slot was not found; refusing to guess or create a replacement.")
     pkp_updated = False
     if pkp_target:
         expected = {
