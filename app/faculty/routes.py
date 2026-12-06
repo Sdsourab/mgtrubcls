@@ -375,6 +375,50 @@ def catalog():
                 "label": f"{row.get('course_code')} · {row.get('day')} {row.get('time_start')}–{row.get('time_end')} · Room {row.get('room_no')}",
             })
 
+    # Booking options are derived from the authenticated faculty member's
+    # actual routine assignments. Admins may see the complete course/session
+    # catalog; teachers only receive courses assigned to their teacher code.
+    booking_rows = sb.table("routines").select(
+        "course_code,teacher_code,program,course_year,course_semester,session"
+    ).execute().data or []
+    if not is_admin(profile):
+        booking_rows = [
+            row for row in booking_rows
+            if teacher_code and row.get("teacher_code") == teacher_code
+        ]
+
+    booking_course_codes = sorted({
+        row.get("course_code") for row in booking_rows if row.get("course_code")
+    })
+    booking_courses = [
+        {"code": code, "full_name": maps.get(code, {}).get("full_name", code)}
+        for code in booking_course_codes
+    ]
+    booking_sessions = []
+    seen_booking_sessions = set()
+    for row in booking_rows:
+        code = row.get("course_code")
+        session_name = str(row.get("session") or "").strip()
+        if not code or not session_name:
+            continue
+        item = (
+            code,
+            session_name,
+            row.get("program"),
+            int(row.get("course_year") or 0),
+            int(row.get("course_semester") or 0),
+        )
+        if item in seen_booking_sessions:
+            continue
+        seen_booking_sessions.add(item)
+        booking_sessions.append({
+            "course_code": code,
+            "session": session_name,
+            "program": row.get("program"),
+            "year": int(row.get("course_year") or 0),
+            "semester": int(row.get("course_semester") or 0),
+        })
+
     return jsonify({
         "success": True,
         "batches": batches,
@@ -382,6 +426,8 @@ def catalog():
         "teachers": sorted(teachers, key=lambda x: x["code"]),
         "my_courses": sorted(own_courses, key=lambda x: x["code"]),
         "my_slots": my_slots,
+        "booking_courses": booking_courses,
+        "booking_sessions": booking_sessions,
         "rooms": ROOMS,
         "slots": SLOTS,
         "days": VALID_DAYS,
@@ -803,6 +849,7 @@ def create_booking():
     year = data.get("year")
     semester = data.get("semester")
     course_code = str(data.get("course_code") or "").strip().upper() or None
+    session = str(data.get("session") or "").strip() or None
 
     if not date_str or room not in ROOMS or not purpose:
         return jsonify({"error": "Date, room and purpose are required."}), 400
@@ -819,6 +866,49 @@ def create_booking():
     sb = _sb()
 
     try:
+        # A selected course must belong to the signed-in teacher. The session
+        # must also be one of that teacher's sessions for the selected course.
+        if course_code:
+            teacher_code = current_teacher_code(profile)
+            assignment_query = (
+                sb.table("routines")
+                .select("course_code,teacher_code,program,course_year,course_semester,session")
+                .eq("course_code", course_code)
+            )
+            if not is_admin(profile):
+                if not teacher_code:
+                    return jsonify({"error": "Your faculty code is not linked to a routine."}), 403
+                assignment_query = assignment_query.eq("teacher_code", teacher_code)
+
+            assigned_rows = assignment_query.execute().data or []
+            if not assigned_rows:
+                return jsonify({"error": "This course is not assigned to your faculty profile."}), 403
+
+            available_sessions = sorted({
+                str(row.get("session") or "").strip()
+                for row in assigned_rows
+                if str(row.get("session") or "").strip()
+            })
+            if session and session not in available_sessions:
+                return jsonify({"error": "The selected session is not assigned to this course."}), 400
+            if not session:
+                if len(available_sessions) == 1:
+                    session = available_sessions[0]
+                elif len(available_sessions) > 1:
+                    return jsonify({"error": "Please select the course session."}), 400
+
+            matching_rows = [
+                row for row in assigned_rows
+                if not session or str(row.get("session") or "").strip() == session
+            ]
+            if matching_rows:
+                batch = matching_rows[0]
+                program = batch.get("program") or program
+                year = int(batch.get("course_year") or year or 0) or year
+                semester = int(batch.get("course_semester") or semester or 0) or semester
+        elif session:
+            return jsonify({"error": "Select a course before selecting its session."}), 400
+
         conflict = _active_booking_conflict(sb, date_str, room, start, end)
         if conflict:
             return jsonify({"error": "This room is already booked at that time."}), 409
@@ -849,6 +939,7 @@ def create_booking():
             "program": program,
             "target_year": year,
             "target_semester": semester,
+            "session": session,
             "change_date": date_str,
             "time_start": start,
             "time_end": end,
@@ -869,7 +960,13 @@ def create_booking():
         }), 201
 
     except Exception as exc:
-        return jsonify({"success": False, "error": str(exc)}), 500
+        error_text = str(exc)
+        if "class_changes_type_check" in error_text or "23514" in error_text:
+            return jsonify({
+                "success": False,
+                "error": "Room booking database update is required. Apply the migration 2026-12-06_ROOM_BOOKING_TYPE_AND_SESSION.sql in Supabase SQL Editor, then retry."
+            }), 503
+        return jsonify({"success": False, "error": error_text}), 500
 
 
 @faculty_bp.route("/api/room-bookings/<booking_id>", methods=["DELETE"])
